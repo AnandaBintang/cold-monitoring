@@ -59,7 +59,7 @@ smart-cold-chain/
       dashboard.py         [ada]    M6: ringkasan pengiriman aktif
       history.py           [ada]    M6/M7: riwayat, anomali, traceability (hanya baca)
       audit.py             [ada]    M8: audit.record, dipakai ingestion, auth, users
-      ice_calculator.py    [rencana] M9, tanpa DB
+      ice_calculator.py    [ada]    M9, tanpa DB
     ml/
       features.py          [ada]    build_features, satu-satunya definisi fitur (konteks 2 pendahulu untuk trend_3)
       model.py             [ada]    DetectionModel.load/predict, versi dari metadata .json
