@@ -1,0 +1,182 @@
+# API
+
+Semua jalur di bawah `/api/v1`. Format JSON. Dokumentasi interaktif otomatis: `/docs` (Swagger) dan `/openapi.json` saat server berjalan. Berkas ini mencatat keputusan kontrak yang tidak terbaca dari OpenAPI.
+
+Status: **[ada]** sudah diimplementasi dan diuji, **[rencana]** usulan SDD tabel 30, belum disepakati dengan tim perangkat dan front-end.
+
+## 1. Konvensi
+
+- Waktu: ISO 8601 dengan zona waktu. Respons memakai UTC (`...Z`).
+- Nama field: `device_id`, `shipment_id`, `event_id`, `measured_at`, `received_at`, `temperature`, `humidity`.
+- Label deteksi di respons: `Normal` atau `Anomali`.
+- Error: `{"detail": "<pesan umum>"}`. Tidak ada detail internal.
+- Paginasi riwayat: `limit` (default 100, maks 500) dan `cursor` berbasis `measured_at` **[rencana]**.
+- Peran: `ADMINISTRATOR`, `OPERATOR`, `MANAJER`. Tabel hak akses ada di bagian 4.
+
+## 2. Penerimaan data perangkat **[ada]**
+
+### POST /measurements
+
+Header: `X-Device-Key: <kredensial perangkat>`
+
+Request:
+
+```json
+{
+  "device_id": "IOT-001",
+  "shipment_id": "SHP-2026-001",
+  "measurements": [
+    {
+      "event_id": "EVT-1001",
+      "measured_at": "2026-10-20T10:00:00+07:00",
+      "temperature": 3.2,
+      "humidity": 75.4,
+      "vibration": 0.2,
+      "light_lux": 0,
+      "latitude": -7.2575,
+      "longitude": 112.7521
+    }
+  ]
+}
+```
+
+Wajib per item: `event_id`, `measured_at`, `temperature`. Lainnya opsional (`humidity`, `vibration`, `light_lux`, `latitude`, `longitude`). Angka suhu pada contoh adalah ilustrasi, bukan standar komoditas.
+
+Respons 200 (permintaan diproses; hasil per item di isi):
+
+```json
+{
+  "accepted": ["EVT-1001"],
+  "duplicates": [],
+  "rejected": [
+    { "index": 1, "event_id": "EVT-1002", "reason": "temperature_not_numeric" }
+  ]
+}
+```
+
+Arti untuk perangkat:
+- `accepted` dan `duplicates`: aman ditandai tersinkronisasi dan dihapus dari antrean lokal.
+- `rejected`: jangan dikirim ulang apa adanya. Item cacat akan ditolak lagi.
+- Item yang tidak tercantum di ketiganya tidak boleh dianggap diterima.
+
+| Status | Arti |
+|---|---|
+| 200 | Diproses. Lihat isi respons per item. |
+| 401 | Autentikasi perangkat gagal. |
+| 403 | Perangkat tidak terkait dengan `shipment_id`. |
+| 413 | Jumlah item melebihi batas (default 100). |
+| 422 | Payload tidak terbaca (bukan JSON valid, `measurements` kosong, field wajib hilang di level atas). |
+| 503 | Transaksi gagal. **Tidak ada** item yang diakui. Kirim ulang seluruh batch. |
+
+Kode alasan penolakan per item (`reason`): `item_not_object`, `event_id_missing`, `event_id_invalid`, `measured_at_missing`, `measured_at_invalid`, `measured_at_no_timezone`, `measured_at_outside_attachment`, `temperature_missing`, `temperature_not_numeric`, `temperature_out_of_range`, serta `<field>_not_numeric` dan `<field>_out_of_range` untuk `humidity`, `vibration`, `light_lux`, `latitude`, `longitude`. Daftar yang berlaku ada di `app/services/validation.py` dan `app/services/ingestion.py`; periksa kode bila ragu.
+
+Perilaku penting:
+- Kirim ulang `event_id` yang sama dengan isi sama: masuk `duplicates`, tidak ada baris baru.
+- `event_id` sama dengan isi berbeda: baris pertama dipertahankan, masuk `duplicates`, dan dicatat audit `event_id_conflict`.
+- `measured_at` lebih dari 300 detik di depan waktu server: tetap disimpan dengan `time_flag = 'AHEAD'`.
+- Urutan item dalam batch tidak berpengaruh pada hasil.
+
+## 2a. Autentikasi pengguna **[ada]**
+
+### POST /auth/login
+
+Request: `{"username": "...", "password": "..."}`
+
+Respons 200:
+
+```json
+{
+  "access_token": "<token acak>",
+  "token_type": "bearer",
+  "expires_at": "2026-12-06T22:00:00Z",
+  "user": {"id": 1, "username": "operator1", "full_name": "Operator Satu", "role": "OPERATOR"}
+}
+```
+
+Endpoint pengguna lain memakai header `Authorization: Bearer <access_token>`.
+
+- 401 `Username atau kata sandi salah.`: username tidak ada, kata sandi salah, atau pengguna nonaktif. Pesannya sama untuk ketiganya.
+- 401 `Autentikasi gagal.`: token tidak ada, salah, kedaluwarsa, atau pemiliknya sudah dinonaktifkan.
+- 403: token valid tetapi peran tidak berhak (lihat bagian 4).
+- 422: `username` atau `password` kosong atau tidak ada.
+- Login berhasil dan gagal masuk `audit_logs` (`login_success`, `login_failed`) tanpa kata sandi.
+- Token berlaku `TOKEN_TTL_HOURS` jam (default 12). Belum ada *logout* dan *refresh*; login ulang setelah kedaluwarsa.
+
+## 2b. Kelola pengguna **[ada]** (hanya `ADMINISTRATOR`)
+
+| Metode | Jalur | Fungsi |
+|---|---|---|
+| GET | `/users` | Daftar semua pengguna |
+| POST | `/users` | Tambah pengguna: `username` (3-50, huruf/angka/`._-`), `full_name`, `password` (min 8), `role`. 201 |
+| GET | `/users/{id}` | Detail |
+| PUT | `/users/{id}` | Ubah `full_name`, `password`, `role`, `is_active`; field yang tidak dikirim tidak berubah. `username` tidak dapat diubah |
+
+Respons: `id`, `username`, `full_name`, `role`, `is_active`, `created_at`. Hash kata sandi tidak pernah dikembalikan.
+
+- 409: `username` sudah dipakai; atau perubahan akan menyisakan nol Administrator aktif (menonaktifkan atau menurunkan peran Administrator aktif terakhir).
+- 422: `role` di luar `ADMINISTRATOR`/`OPERATOR`/`MANAJER`, atau field tidak valid.
+- 404: id tidak ada. Tidak ada `DELETE`; nonaktifkan dengan `is_active: false`. Pengguna nonaktif langsung kehilangan token yang masih berlaku.
+- Audit: `user_created` dan `user_updated` (dengan `user_id` pelaku). `user_updated` hanya mencatat nama field yang berubah, tidak pernah kata sandi.
+
+## 3. Endpoint pengguna **[rencana]**
+
+| Metode | Jalur | Fungsi | Modul |
+|---|---|---|---|
+| GET, POST | `/devices` | Daftar dan registrasi perangkat; kredensial tampil sekali | M3 |
+| GET, POST | `/shipments` | Daftar dan registrasi pengiriman | M3 |
+| PUT | `/shipments/{id}` | Ubah pengiriman aktif | M3 |
+| POST | `/shipments/{id}/close` | Tutup pengiriman | M3 |
+| POST | `/shipments/{id}/devices` | Pasang perangkat | M3 |
+| GET | `/shipments/{id}/measurements` | Riwayat menurut rentang `measured_at`, berhalaman | M6 |
+| GET | `/shipments/{id}/anomalies` | Log anomali | M6 |
+| GET | `/shipments/{id}/traceability` | Riwayat lengkap dan laporan | M7 |
+| GET | `/dashboard/summary` | Kartu ringkasan, pengiriman aktif | M6 |
+| POST | `/ice-calculations` | Hitung kebutuhan es, tanpa penyimpanan | M9 |
+
+Bentuk respons riwayat (usulan, selaraskan dengan front-end sebelum dikunci):
+
+```json
+{
+  "shipment_id": "SHP-2026-001",
+  "items": [
+    {
+      "measurement_id": 101,
+      "measured_at": "2026-10-20T03:00:00Z",
+      "received_at": "2026-10-20T09:12:44Z",
+      "temperature": 3.2,
+      "humidity": 75.4,
+      "label": "Normal",
+      "model_version": "dt-0.1",
+      "analyzed_at": "2026-10-20T09:13:10Z",
+      "time_flag": "NORMAL"
+    }
+  ],
+  "next_cursor": null
+}
+```
+
+`label`, `model_version`, dan `analyzed_at` bernilai `null` bila deteksi belum selesai. Front-end menampilkan "belum dianalisis", bukan `Normal`.
+
+## 4. Hak akses **[rencana]**
+
+| Sumber daya | ADMINISTRATOR | OPERATOR | MANAJER |
+|---|---|---|---|
+| Pengguna, perangkat | tulis | tidak ada | tidak ada |
+| Pengiriman (daftar, ubah, tutup, pasang perangkat) | tulis | tulis | baca |
+| Riwayat, anomali, traceability, dashboard | baca | baca | baca |
+| Kalkulator es | ya | ya | ya |
+| Nama pengemudi | terlihat | terlihat | disembunyikan (D-09) |
+
+Matriks ini mengikuti SRS FR-02; periksa SRS bila ada keraguan.
+
+## 5. Kalkulator es **[rencana]**
+
+`POST /ice-calculations`
+
+Request: daftar produk (`jenis`: Tuna, Cumi, Tongkol, Layang, Udang; `berat_kg`), satu `suhu_awal_c` untuk semua produk, `durasi_jam`, `suhu_luar_c`. Respons dan kasus uji: `docs/ICE_CALCULATOR.md`. Nama field final untuk kalkulator mengikuti istilah antarmuka dan harus dikonfirmasi dengan front-end sebelum dikunci (D-18).
+
+## 6. Aturan perubahan kontrak
+
+- Menambah field opsional ke respons: boleh tanpa versi baru.
+- Mengubah nama, tipe, atau arti field, atau menghapus field: merusak kompatibilitas, butuh `/api/v2` dan konfirmasi tim.
+- Setiap perubahan kontrak memperbarui berkas ini dan tes pada commit yang sama.

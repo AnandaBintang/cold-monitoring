@@ -1,0 +1,195 @@
+# Smart Cold Chain Monitoring: Backend
+
+Sisi Informatika dari proyek capstone **Smart Cold Chain Monitoring** (Computing Project, Kelompok 4, Telkom University Surabaya). Repository ini berisi API penerima data sensor, database PostgreSQL, deteksi anomali suhu, dan kontrak dengan dashboard serta perangkat IoT.
+
+Masalah yang ditangani: kapal dan armada sering melewati area tanpa jaringan, sehingga data sensor baru sampai ke server setelah koneksi pulih, sering dalam *batch* besar dan tidak berurutan. Sistem ini menyimpan waktu pengukuran dan waktu penerimaan secara terpisah, mencegah data ganda saat perangkat mengirim ulang, lalu menandai tiap pengukuran sebagai `Normal` atau `Anomali`.
+
+## Status
+
+| Bagian | Status |
+|---|---|
+| Skema database (9 tabel) dan migrasi | Selesai |
+| `POST /api/v1/measurements` (penerimaan data) | Selesai, 17 tes lulus di PostgreSQL 16 |
+| Seed dan simulator perangkat offline | Selesai |
+| Autentikasi pengguna, kelola pengguna, pengiriman, perangkat | Belum |
+| Deteksi anomali (Decision Tree) | Belum; menunggu keputusan sumber label |
+| API dashboard dan traceability | Belum |
+| Kalkulator es | Belum |
+| Dashboard web | Belum; pemilik dan teknologi belum diputuskan |
+
+Rincian dan urutan kerja: [TASKS.md](TASKS.md).
+
+## Cakupan
+
+Termasuk: penerimaan data tunggal dan batch, validasi, deduplikasi, acknowledgment per item, deteksi anomali suhu dengan Decision Tree (hanya `Normal` atau `Anomali`), histori per Shipment ID, kalkulator kebutuhan es.
+
+Tidak termasuk: estimasi sisa masa simpan, klasifikasi `Normal`/`Peringatan`/`Kritis`, *alert* *real-time* saat perangkat offline, kontrol pendingin, firmware, pembayaran dan ERP. Server tidak bisa melihat apa pun saat perangkat offline; data baru terlihat setelah dikirim.
+
+## Teknologi
+
+Python 3.11+, FastAPI, SQLAlchemy 2, Alembic, Pydantic v2, PostgreSQL 16, pytest. scikit-learn akan dipakai untuk Decision Tree.
+
+PostgreSQL dipilih, bukan SQLite, karena idempotensi memakai `INSERT ... ON CONFLICT` dan *partial unique index*.
+
+## Prasyarat
+
+- Python 3.11 atau lebih baru
+- Docker dan Docker Compose (untuk PostgreSQL lokal)
+- Git
+
+## Memulai
+
+```bash
+# 1. Ambil kode dan buat lingkungan Python
+git clone <url-repository> smart-cold-chain
+cd smart-cold-chain
+python -m venv .venv
+source .venv/bin/activate            # Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+
+# 2. Jalankan PostgreSQL (membuat database coldchain dan coldchain_test)
+docker compose up -d
+
+# 3. Konfigurasi
+cp .env.example .env
+export DATABASE_URL=postgresql+psycopg://coldchain:coldchain@localhost:5432/coldchain
+# Windows PowerShell: $env:DATABASE_URL = "postgresql+psycopg://coldchain:coldchain@localhost:5432/coldchain"
+
+# 4. Buat tabel
+alembic upgrade head
+
+# 5. Data awal: admin, satu pengiriman, satu perangkat
+python -m tools.seed
+#   Catat "kredensial" yang tampil. Nilainya hanya muncul sekali.
+
+# 6. Jalankan API
+uvicorn app.main:app --reload
+#   Dokumentasi interaktif: http://localhost:8000/docs
+```
+
+Catatan: aplikasi tidak membaca `.env` secara otomatis. Muat dengan `set -a; source .env; set +a` atau ekspor variabelnya seperti di atas.
+
+## Simulasi perangkat offline
+
+Dengan API berjalan dan kredensial dari langkah seed:
+
+```bash
+python -m tools.simulator --device IOT-001 --shipment SHP-2026-001 --key <kredensial>
+```
+
+Simulator membuat 250 pengukuran dalam beberapa jam terakhir, mengacak urutannya, memecahnya per 100 item, menyisipkan 2 item cacat, lalu mengirim ulang batch pertama. Keluaran pada pengujian lokal:
+
+```
+kirim 1: 100 item -> diterima 98, duplikat 0, ditolak 2
+kirim 2: 100 item -> diterima 100, duplikat 0, ditolak 0
+kirim 3: 50 item -> diterima 50, duplikat 0, ditolak 0
+kirim 4: 100 item -> diterima 0, duplikat 98, ditolak 2
+```
+
+Hasil di database: 248 baris pengukuran, 4 catatan sinkronisasi, dan 1 `analysis_jobs` berstatus `PENDING` dengan `from_measured_at` di pengukuran paling awal.
+
+Opsi lain: `--count`, `--batch`, `--seed`, `--url` (lihat `--help`).
+
+## Contoh request manual
+
+```bash
+curl -X POST http://localhost:8000/api/v1/measurements \
+  -H "Content-Type: application/json" \
+  -H "X-Device-Key: <kredensial>" \
+  -d '{
+    "device_id": "IOT-001",
+    "shipment_id": "SHP-2026-001",
+    "measurements": [
+      {"event_id": "EVT-1", "measured_at": "2026-12-02T10:00:00+07:00", "temperature": 3.2, "humidity": 75.4}
+    ]
+  }'
+```
+
+Respons berisi `accepted`, `duplicates`, dan `rejected` per item. `measured_at` wajib memakai zona waktu. Kontrak lengkap: [docs/API.md](docs/API.md).
+
+## Pengujian
+
+```bash
+pytest
+```
+
+Tes berjalan di database `coldchain_test` pada PostgreSQL asli dan membangun ulang skema lewat Alembic di awal sesi. Cakupan saat ini: data valid, batch sebagian valid, kirim ulang, urutan acak, data terlambat, batas batch, autentikasi dan otorisasi perangkat, kegagalan transaksi, dan retry paralel.
+
+## Konfigurasi
+
+| Variabel | Default | Fungsi |
+|---|---|---|
+| `DATABASE_URL` | `postgresql+psycopg://coldchain:coldchain@localhost:5432/coldchain` | Koneksi database aplikasi |
+| `TEST_DATABASE_URL` | database `coldchain_test` lokal | Koneksi database tes |
+| `MAX_BATCH_SIZE` | `100` | Maksimum item per permintaan (413 bila lebih) |
+| `AHEAD_TOLERANCE_SECONDS` | `300` | Toleransi `measured_at` di depan waktu server sebelum diberi `time_flag = AHEAD` |
+| `TOKEN_TTL_HOURS` | `12` | Masa berlaku token login pengguna |
+
+Jangan memasukkan rahasia ke Git. Nilai pada `.env.example` hanya untuk pengembangan lokal.
+
+## Struktur folder
+
+```
+app/            API, service, model, keamanan
+  api/            router tipis
+  services/       logika bisnis dan batas transaksi
+  schemas/        model request/response (akan ditambahkan)
+  ml/             fitur dan pemuat model untuk inferensi (akan ditambahkan)
+ml/             skrip pelatihan dan evaluasi offline (akan ditambahkan)
+migrations/     revisi Alembic
+tests/          tes otomatis, PostgreSQL asli
+tools/          seed.py, simulator.py
+docs/           PRD, arsitektur, API, keputusan, spesifikasi ML, kalkulator es
+```
+
+Aturan lapisan dan arah dependensi: [AGENTS.md](AGENTS.md) bagian 3.
+
+## Dokumentasi
+
+| Berkas | Isi |
+|---|---|
+| [AGENTS.md](AGENTS.md) | Aturan kerja untuk agent dan kontributor: batasan, pola, folder, tes, gaya |
+| [docs/PRD.md](docs/PRD.md) | Masalah, tujuan, pengguna, cakupan, ukuran keberhasilan |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Struktur kode, alur ingest dan worker, constraint database |
+| [docs/API.md](docs/API.md) | Kontrak endpoint dan perilaku acknowledgment |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Keputusan yang sudah ditetapkan dan yang masih terbuka |
+| [docs/ML_SPEC.md](docs/ML_SPEC.md) | Spesifikasi deteksi anomali, label, fitur, evaluasi |
+| [docs/ICE_CALCULATOR.md](docs/ICE_CALCULATOR.md) | Rumus, parameter, dan kasus uji kalkulator es |
+| [TASKS.md](TASKS.md) | Backlog bertahap dengan kriteria selesai |
+
+## Bekerja dengan agent di VS Code
+
+1. Buka folder repository di VS Code. Agent membaca `AGENTS.md` (Claude Code lewat `CLAUDE.md`, Copilot lewat `.github/copilot-instructions.md`; keduanya hanya menunjuk ke `AGENTS.md`).
+2. Beri satu tugas per sesi, rujuk kodenya. Contoh: "Kerjakan T-10 dan T-11 di TASKS.md."
+3. Minta agent menjalankan `pytest` dan melaporkan jumlah lulus dan gagal apa adanya.
+4. Tinjau diff sebelum menyimpan. Agent tidak melakukan `commit` kecuali diminta.
+5. Bila agent menemukan keputusan yang belum final (lihat `docs/DECISIONS.md`), ia harus bertanya, bukan memilih sendiri.
+
+## Aturan data singkat
+
+- `measured_at` (waktu sensor) dan `received_at` (waktu server) selalu terpisah.
+- Pengukuran unik menurut `(device_id, event_id)`; kirim ulang tidak membuat data ganda.
+- Acknowledgment hanya setelah transaksi berhasil. Gagal berarti 503 dan seluruh batch dikirim ulang.
+- Histori dan pemrosesan berurutan menurut `measured_at`.
+- Data terlambat menarik `from_measured_at` pada job analisis ke titik paling awal sehingga hasil terdampak dihitung ulang.
+
+## Pemecahan masalah
+
+| Gejala | Penyebab umum | Tindakan |
+|---|---|---|
+| `connection refused` ke PostgreSQL | Container belum jalan | `docker compose up -d`, lalu `docker compose ps` |
+| `ModuleNotFoundError: app` saat `alembic` | Dijalankan dari luar akar repository | Jalankan dari folder yang berisi `alembic.ini` |
+| 401 pada simulator | Kredensial salah atau perangkat belum di-seed | Seed ulang dengan `--device` baru; kredensial lama tidak dapat ditampilkan lagi |
+| `Perangkat IOT-001 sudah ada` saat seed | Seed sudah pernah dijalankan | Pakai `--device` dan `--shipment` lain |
+| Tes gagal karena database tidak ada | Volume Postgres dibuat sebelum skrip init berjalan | Buat manual: `docker compose exec db psql -U coldchain -c "CREATE DATABASE coldchain_test"` |
+
+## Keterbatasan yang diketahui
+
+- Belum ada autentikasi pengguna; hanya perangkat yang terautentikasi.
+- Belum ada model deteksi. Sumber label Decision Tree belum diputuskan, dan tidak ada angka kinerja yang dilaporkan.
+- Protokol perangkat (HTTPS REST atau MQTT) belum disepakati dengan tim perangkat keras; kontrak awal memakai HTTPS REST.
+- Parameter kalkulator es berasal dari tim Teknik Logistik dan sebagian masih asumsi.
+
+## Lisensi dan kepemilikan
+
+Proyek akademik, Computing Project Kelompok 4, Telkom University Surabaya. Lisensi belum ditetapkan.
