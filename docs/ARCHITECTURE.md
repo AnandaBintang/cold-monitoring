@@ -60,7 +60,7 @@ smart-cold-chain/
       audit.py             [ada]    M8: audit.record, dipakai ingestion, auth, users
       ice_calculator.py    [rencana] M9, tanpa DB
     ml/
-      features.py          [rencana] FeatureBuilder, satu-satunya definisi fitur
+      features.py          [ada]    build_features, satu-satunya definisi fitur (konteks 2 pendahulu untuk trend_3)
       model.py             [rencana] muat model terlatih, predict, version
   ml/                      skrip offline
     train.py  evaluate.py  [rencana]

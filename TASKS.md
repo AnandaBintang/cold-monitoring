@@ -42,7 +42,7 @@ Definisi selesai berlaku untuk semua tugas:
 Baca `docs/ML_SPEC.md` sebelum mulai.
 
 - [x] T-30 **Putuskan sumber label dan fitur awal** (D-20, D-14) bersama tim ML dan Teknik Logistik. Tulis hasilnya di `ml/README.md` dan DECISIONS. Tanpa ini, T-33 dan T-34 tidak boleh melaporkan metrik.
-- [ ] T-31 `app/ml/features.py`: `FeatureBuilder` dari pengukuran saat ini dan pendahulu menurut `measured_at` (FR-25, FR-26).
+- [x] T-31 `app/ml/features.py`: `FeatureBuilder` dari pengukuran saat ini dan pendahulu menurut `measured_at` (FR-25, FR-26).
   - Selesai bila: tes membuktikan pendahulu ditentukan oleh `measured_at` (bukan `id`), pengukuran pertama diperlakukan sesuai D-07, dan hanya perangkat dan pengiriman yang sama yang dipakai.
 - [ ] T-32 `services/detection.py` dan `app/worker.py`: ambil job `PENDING`, proses berurutan, *upsert* `detection_results` per `(measurement_id, model_version)`, tandai `DONE` atau `FAILED` (FR-23, FR-24, FR-27).
   - Selesai bila: menjalankan job dua kali tidak membuat baris ganda; model gagal dimuat membuat job `FAILED` sementara `POST /measurements` tetap berjalan; job `RUNNING` yang kedaluwarsa dikembalikan ke `PENDING`; hasil muncul dalam kurang dari 1 menit pada interval polling bawaan (NFR-04). Gunakan model kecil yang dilatih di dalam tes.
