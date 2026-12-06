@@ -165,3 +165,39 @@ def test_worker_cli_once_processes_jobs(post, tmp_path, monkeypatch):
     from app import worker
     worker.main()
     assert [r.label for r in results()] == ["NORMAL", "ANOMALI"]
+
+
+def test_latest_results_picks_newest_version_and_exposes_metadata(post, tmp_path, model):
+    from app.schemas.detection import DetectionOut
+    post([item(1, 100, 3.0), item(2, 90, 3.0)])
+    run_all(model)
+    post([item(3, 80, 3.0)])
+    run_all(DetectionModel.load(make_model(tmp_path, version="test-v2", name="m2")))
+    sub = detection.latest_results().subquery()
+    with SessionLocal() as s:
+        rows = s.execute(
+            select(Measurement.event_id, sub.c.label, sub.c.model_version, sub.c.analyzed_at)
+            .outerjoin(sub, sub.c.measurement_id == Measurement.id)
+            .order_by(Measurement.measured_at)).all()
+    # EVT-1 dan EVT-2 hanya punya hasil v1; EVT-3 hanya v2 (job kedua dimulai dari data baru).
+    assert [(r.event_id, r.model_version) for r in rows] == [
+        ("EVT-0001", "test-v1"), ("EVT-0002", "test-v1"), ("EVT-0003", "test-v2")]
+    out = DetectionOut(**detection.detection_payload(rows[0].label, rows[0].model_version, rows[0].analyzed_at))
+    assert out.label == "Normal" and out.model_version == "test-v1" and out.analyzed_at is not None
+    # belum dianalisis: semua null
+    assert DetectionOut(**detection.detection_payload(None, None, None)).model_dump() == {
+        "label": None, "model_version": None, "analyzed_at": None}
+
+
+def test_latest_results_prefers_newer_analysis_of_same_measurement(post, tmp_path, model):
+    post([item(1, 100, 3.0)])
+    run_all(model)
+    with SessionLocal() as s:                              # simulasikan reprocessing oleh model v2
+        s.execute(update(AnalysisJob).values(status="PENDING", started_at=None))
+        s.commit()
+    run_all(DetectionModel.load(make_model(tmp_path, version="test-v2", name="m2")))
+    sub = detection.latest_results().subquery()
+    with SessionLocal() as s:
+        assert s.scalar(select(func.count()).select_from(DetectionResult)) == 2
+        rows = s.execute(select(sub.c.model_version)).all()
+    assert [r.model_version for r in rows] == ["test-v2"]

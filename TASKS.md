@@ -50,7 +50,7 @@ Baca `docs/ML_SPEC.md` sebelum mulai.
   - Selesai bila: tes mengirim data baru, memproses, lalu mengirim data lama yang menyela; setelah worker jalan lagi, jumlah baris hasil sama dengan jumlah pengukuran dan label pengukuran terdampak dihitung ulang.
 - [x] T-34 `ml/train.py` dan `ml/evaluate.py` (FR-30): pembagian per pengiriman atau waktu, artefak `dt-<versi>.joblib` dengan metadata, laporan *confusion matrix*, *precision*, *recall*, F1.
   - Selesai bila: skrip berjalan end to end pada dataset yang terdokumentasi. Bila hanya dataset sintetis tersedia, laporan diberi label "sintetis, hanya uji pipeline" dan tidak ada klaim kinerja.
-- [ ] T-35 `NFR-21`: respons riwayat dan anomali menyertakan `model_version` dan `analyzed_at`.
+- [x] T-35 `NFR-21`: respons riwayat dan anomali menyertakan `model_version` dan `analyzed_at`.
 
 ## Fase 4. API baca untuk dashboard dan traceability (M6, M7)
 

@@ -76,6 +76,16 @@ Perilaku penting:
 - `measured_at` lebih dari 300 detik di depan waktu server: tetap disimpan dengan `time_flag = 'AHEAD'`.
 - Urutan item dalam batch tidak berpengaruh pada hasil.
 
+## 2e. Hasil deteksi pada respons baca **[kontrak; endpoint di T-40 dan T-41]**
+
+Setiap pengukuran pada respons riwayat dan anomali membawa objek hasil dengan bentuk tetap (NFR-21):
+
+```json
+{"label": "Anomali", "model_version": "synthetic-v1", "analyzed_at": "2026-12-06T09:30:00Z"}
+```
+
+`label` bernilai `Normal` atau `Anomali`. Ketiga field `null` bila pengukuran belum dianalisis. Bila beberapa versi model pernah menganalisis pengukuran yang sama, respons memakai hasil dengan `analyzed_at` terbaru; hasil versi lama tetap tersimpan (D-05). Implementasi: `schemas/detection.py` (`DetectionOut`) dan `services/detection.latest_results()` serta `detection_payload()`.
+
 ## 2a. Autentikasi pengguna **[ada]**
 
 ### POST /auth/login
