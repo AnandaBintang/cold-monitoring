@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user, require_role
 from app.db import get_session
 from app.models import Shipment, User
-from app.schemas.shipments import ShipmentCreate, ShipmentOut, ShipmentUpdate
+from app.schemas.shipments import (
+    AttachDevice, AttachmentOut, ShipmentCreate, ShipmentOut, ShipmentUpdate)
 from app.services import shipments
 
 router = APIRouter(prefix="/shipments")
@@ -66,3 +67,20 @@ def close_shipment(shipment_id: str, user: Writer, session: Db):
     except (shipments.ShipmentNotFound, shipments.ShipmentClosed) as e:
         raise _map(e)
     return _out(s, user)
+
+
+@router.post("/{shipment_id}/devices", response_model=AttachmentOut, status_code=201)
+def attach_device(shipment_id: str, payload: AttachDevice, user: Writer, session: Db):
+    try:
+        link = shipments.attach_device(session, user, shipment_id, payload.device_id,
+                                       payload.attached_at)
+    except (shipments.ShipmentNotFound, shipments.ShipmentClosed) as e:
+        raise _map(e)
+    except shipments.DeviceInvalid:
+        raise HTTPException(422, "Perangkat tidak terdaftar atau tidak aktif.")
+    except shipments.InvalidAttachTime:
+        raise HTTPException(422, "Waktu pemasangan tidak boleh di masa depan.")
+    except shipments.DeviceBusy:
+        raise HTTPException(409, "Perangkat masih terpasang di pengiriman aktif atau sudah pernah terpasang di pengiriman ini.")
+    return {"shipment_id": link.shipment_id, "device_id": link.device_id,
+            "attached_at": link.attached_at, "detached_at": link.detached_at}

@@ -3,9 +3,10 @@ from datetime import datetime, timezone
 from decimal import Decimal
 
 from sqlalchemy import Integer, cast, func, select, text, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models import Shipment, ShipmentDevice, User
+from app.models import Device, Shipment, ShipmentDevice, User
 from app.services import audit
 
 # Kunci penasihat untuk membangkitkan nomor urut Shipment ID. Satu kunci global cukup
@@ -32,6 +33,18 @@ def _next_id(session: Session, year: int) -> str:
         select(func.max(cast(func.substr(Shipment.shipment_id, len(prefix) + 1), Integer)))
         .where(Shipment.shipment_id.like(prefix + "%")))
     return "%s%03d" % (prefix, (last or 0) + 1)
+
+
+class DeviceInvalid(Exception):
+    """Perangkat tidak terdaftar atau nonaktif."""
+
+
+class DeviceBusy(Exception):
+    """Perangkat masih terpasang aktif, atau pernah terpasang di pengiriman ini."""
+
+
+class InvalidAttachTime(Exception):
+    pass
 
 
 def _check_range(lo: Decimal | None, hi: Decimal | None) -> None:
@@ -108,6 +121,36 @@ def close_shipment(session: Session, actor: User, shipment_id: str) -> Shipment:
         audit.record(session, "USER", "shipment_closed", "shipment", shipment_id, user_id=actor.id)
         session.commit()
         return shipment
+    except Exception:
+        session.rollback()
+        raise
+
+
+def attach_device(session: Session, actor: User, shipment_id: str, device_id: str,
+                  attached_at: datetime | None = None) -> ShipmentDevice:
+    now = datetime.now(timezone.utc)
+    when = attached_at.astimezone(timezone.utc) if attached_at else now
+    if when > now:
+        raise InvalidAttachTime()
+    try:
+        shipment = _locked(session, shipment_id)
+        if shipment.status == "SELESAI":
+            raise ShipmentClosed()
+        device = session.get(Device, device_id)
+        if device is None or not device.is_active:
+            raise DeviceInvalid()
+        link = ShipmentDevice(shipment_id=shipment_id, device_id=device_id, attached_at=when)
+        session.add(link)
+        try:
+            # Indeks unik parsial (perangkat aktif hanya di satu pengiriman) menjadi penentu
+            # saat dua permintaan berebut; tidak ada cek-lalu-sisip.
+            session.flush()
+        except IntegrityError:
+            raise DeviceBusy()
+        audit.record(session, "USER", "device_attached", "shipment", shipment_id,
+                     {"device_id": device_id}, user_id=actor.id)
+        session.commit()
+        return link
     except Exception:
         session.rollback()
         raise

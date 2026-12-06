@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field
 
 Temp = Decimal
 
@@ -36,3 +36,16 @@ class ShipmentOut(BaseModel):
     status: str
     created_at: datetime
     closed_at: datetime | None
+
+
+class AttachDevice(BaseModel):
+    device_id: str = Field(min_length=1, max_length=50)
+    # Opsional; bila kosong memakai waktu server. Harus bertimezone dan tidak di masa depan.
+    attached_at: AwareDatetime | None = None
+
+
+class AttachmentOut(BaseModel):
+    shipment_id: str
+    device_id: str
+    attached_at: datetime
+    detached_at: datetime | None

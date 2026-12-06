@@ -1,11 +1,11 @@
 import re
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
 
 from app.db import SessionLocal
-from app.models import AuditLog, ShipmentDevice
+from app.models import AuditLog, Device, ShipmentDevice
 from tests.conftest import DEVICE, SHIPMENT
 from tests.test_auth import bearer, login, make_user
 
@@ -93,3 +93,65 @@ def test_manager_does_not_see_driver_name_and_filter(client):
     assert any(r["driver_name"] == "Budi" for r in client.get(BASE, headers=op).json())
     assert [r["status"] for r in client.get(BASE + "?status=SELESAI", headers=op).json()] == ["SELESAI"]
     assert client.get(BASE + "?status=X", headers=op).status_code == 422
+
+
+def mk_device(client, h_admin, device_id):
+    r = client.post("/api/v1/devices", headers=h_admin, json={"device_id": device_id})
+    assert r.status_code == 201
+    return r.json()["credential"]
+
+
+def test_attach_validations(client):
+    adm = as_role(client, "ADMINISTRATOR")
+    mgr = as_role(client, "MANAJER")
+    sid = new(client, adm).json()["shipment_id"]
+    url = BASE + "/" + sid + "/devices"
+    mk_device(client, adm, "IOT-NEW")
+    assert client.post(url, headers=mgr, json={"device_id": "IOT-NEW"}).status_code == 403
+    assert client.post(url, headers=adm, json={"device_id": "TIDAK-ADA"}).status_code == 422
+    with SessionLocal() as s:
+        s.get(Device, "IOT-NEW").is_active = False
+        s.commit()
+    assert client.post(url, headers=adm, json={"device_id": "IOT-NEW"}).status_code == 422
+    assert client.post(BASE + "/SHP-0-0/devices", headers=adm, json={"device_id": "IOT-NEW"}).status_code == 404
+    # IOT-001 masih terpasang aktif di SHIPMENT
+    assert client.post(url, headers=adm, json={"device_id": DEVICE}).status_code == 409
+    future = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()
+    with SessionLocal() as s:
+        s.get(Device, "IOT-NEW").is_active = True
+        s.commit()
+    assert client.post(url, headers=adm, json={"device_id": "IOT-NEW", "attached_at": future}).status_code == 422
+    assert client.post(url, headers=adm, json={"device_id": "IOT-NEW", "attached_at": "2026-01-01T00:00:00"}).status_code == 422
+
+
+def test_attach_then_ingest_range_and_reattach_after_close(client, post):
+    adm = as_role(client, "ADMINISTRATOR")
+    key = mk_device(client, adm, "IOT-NEW")
+    sid = new(client, adm).json()["shipment_id"]
+    attached = datetime.now(timezone.utc) - timedelta(hours=2)
+    r = client.post(BASE + "/" + sid + "/devices", headers=adm,
+                    json={"device_id": "IOT-NEW", "attached_at": attached.isoformat()})
+    assert r.status_code == 201 and r.json()["detached_at"] is None
+    inside = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+    before = (datetime.now(timezone.utc) - timedelta(hours=3)).isoformat()
+    res = post([{"event_id": "E1", "measured_at": inside, "temperature": 3},
+                {"event_id": "E2", "measured_at": before, "temperature": 3}],
+               device="IOT-NEW", shipment=sid, key=key).json()
+    assert res["accepted"] == ["E1"] and res["rejected"][0]["event_id"] == "E2"
+    # tutup pengiriman lama melepas perangkat; perangkat bisa dipasang ke pengiriman baru
+    client.post(BASE + "/" + sid + "/close", headers=adm)
+    sid2 = new(client, adm).json()["shipment_id"]
+    assert client.post(BASE + "/" + sid2 + "/devices", headers=adm, json={"device_id": "IOT-NEW"}).status_code == 201
+    # pengiriman SELESAI tidak menerima pemasangan
+    assert client.post(BASE + "/" + sid + "/devices", headers=adm, json={"device_id": DEVICE}).status_code == 409
+
+
+def test_concurrent_attach_only_one_wins(client):
+    adm = as_role(client, "ADMINISTRATOR")
+    mk_device(client, adm, "IOT-RACE")
+    a = new(client, adm).json()["shipment_id"]
+    b = new(client, adm).json()["shipment_id"]
+    with ThreadPoolExecutor(2) as ex:
+        codes = sorted(ex.map(lambda sid: client.post(BASE + "/" + sid + "/devices", headers=adm,
+                                                      json={"device_id": "IOT-RACE"}).status_code, [a, b]))
+    assert codes == [201, 409]

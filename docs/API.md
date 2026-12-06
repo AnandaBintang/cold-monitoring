@@ -142,11 +142,19 @@ Respons 201 memuat `credential` (acak, `secrets.token_urlsafe(32)`) **satu kali 
 - `driver_name` bernilai `null` bagi `MANAJER` (usulan D-09, belum final).
 - Audit: `shipment_created`, `shipment_updated`, `shipment_closed`.
 
+### POST /shipments/{id}/devices (ADMINISTRATOR, OPERATOR)
+
+Request: `{"device_id": "IOT-001", "attached_at": "<ISO 8601 dengan zona waktu, opsional>"}`. Tanpa `attached_at`, dipakai waktu server. Respons 201: `shipment_id`, `device_id`, `attached_at`, `detached_at` (null).
+
+- `attached_at` menjadi batas bawah validasi `measured_at` di penerimaan data. Isi lebih awal bila perangkat sudah mengukur sebelum didaftarkan.
+- 422: perangkat tidak terdaftar atau nonaktif; `attached_at` tanpa zona waktu atau di masa depan.
+- 409: pengiriman `SELESAI`; perangkat masih terpasang aktif di pengiriman lain (dijamin indeks unik parsial, jadi dua permintaan paralel hanya satu yang menang); atau perangkat pernah terpasang di pengiriman ini (kunci primer `(shipment_id, device_id)`, satu pasangan hanya satu baris).
+- 404: pengiriman tidak ada. Audit: `device_attached`.
+
 ## 3. Endpoint pengguna **[rencana]**
 
 | Metode | Jalur | Fungsi | Modul |
 |---|---|---|---|
-| POST | `/shipments/{id}/devices` | Pasang perangkat | M3 |
 | GET | `/shipments/{id}/measurements` | Riwayat menurut rentang `measured_at`, berhalaman | M6 |
 | GET | `/shipments/{id}/anomalies` | Log anomali | M6 |
 | GET | `/shipments/{id}/traceability` | Riwayat lengkap dan laporan | M7 |
