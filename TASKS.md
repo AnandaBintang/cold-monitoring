@@ -68,7 +68,7 @@ Baca `docs/ML_SPEC.md` sebelum mulai.
 Baca `docs/ICE_CALCULATOR.md`.
 
 - [x] T-50 `services/ice_calculator.py` (fungsi murni) dan `tests/test_ice_calculator.py` dengan kasus A sampai H (FR-42, FR-43).
-- [ ] T-51 `POST /ice-calculations` (FR-44, FR-45).
+- [x] T-51 `POST /ice-calculations` (FR-44, FR-45).
   - Selesai bila: validasi 422 dengan pesan sesuai SRS; `OVERLOAD` tetap 200; tidak ada tabel atau penulisan database; semua peran login bisa mengakses.
 
 ## Fase 6. Dashboard web **[tunggu D-19]**

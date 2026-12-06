@@ -47,7 +47,7 @@ smart-cold-chain/
       shipments.py         [ada]    M3, M6, M7 (riwayat, anomali, traceability)
       devices.py           [ada]    M3
       dashboard.py         [ada]    M6
-      ice_calculations.py  [rencana] M9
+      ice_calculations.py  [ada]    M9
     services/
       validation.py        [ada]    validasi item pengukuran
       ingestion.py         [ada]    M4: receive_batch

@@ -233,7 +233,6 @@ Request: `{"device_id": "IOT-001", "attached_at": "<ISO 8601 dengan zona waktu, 
 
 | Metode | Jalur | Fungsi | Modul |
 |---|---|---|---|
-| POST | `/ice-calculations` | Hitung kebutuhan es, tanpa penyimpanan | M9 |
 
 Bentuk respons riwayat (usulan, selaraskan dengan front-end sebelum dikunci):
 
@@ -271,11 +270,37 @@ Bentuk respons riwayat (usulan, selaraskan dengan front-end sebelum dikunci):
 
 Matriks ini mengikuti SRS FR-02; periksa SRS bila ada keraguan.
 
-## 5. Kalkulator es **[rencana]**
+## 5. Kalkulator es **[ada]**
 
-`POST /ice-calculations`
+`POST /ice-calculations` (semua peran login; tanpa penyimpanan apa pun, FR-45)
 
-Request: daftar produk (`jenis`: Tuna, Cumi, Tongkol, Layang, Udang; `berat_kg`), satu `suhu_awal_c` untuk semua produk, `durasi_jam`, `suhu_luar_c`. Respons dan kasus uji: `docs/ICE_CALCULATOR.md`. Nama field final untuk kalkulator mengikuti istilah antarmuka dan harus dikonfirmasi dengan front-end sebelum dikunci (D-18).
+Request:
+
+```json
+{
+  "produk": [{"jenis": "Tuna", "berat_kg": 30}, {"jenis": "Cumi", "berat_kg": 20}],
+  "suhu_awal_c": 28, "durasi_jam": 1.5, "suhu_luar_c": 30
+}
+```
+
+`jenis`: Tuna, Cumi, Tongkol, Layang, Udang. Satu `suhu_awal_c` untuk semua produk.
+
+Respons 200 (angka tidak dibulatkan; pembulatan urusan tampilan):
+
+```json
+{
+  "es_kg": 15.4885, "es_produk_kg": 14.796, "es_luar_kg": 0.6925,
+  "berat_produk_kg": 50.0, "rasio_produk_es": 3.228,
+  "volume_produk_l": 48.1, "volume_es_l": 28.16, "volume_total_l": 76.26,
+  "kapasitas_wadah_l": 200.0, "isi_pct": 38.07,
+  "status": "AMAN", "laju_lebur_kg_per_jam": 10.33
+}
+```
+
+- `status`: `AMAN` (isi sampai 85%), `MENDEKATI BATAS` (sampai 100%), `OVERLOAD` (di atasnya). `OVERLOAD` tetap 200 dengan hasil lengkap.
+- `rasio_produk_es` bernilai `null` bila es yang dibutuhkan 0.
+- 422: `{"detail": "berat harus lebih dari 0 kg; ...", "errors": ["berat harus lebih dari 0 kg", "..."]}`. Pesan: "berat harus lebih dari 0 kg", "durasi harus lebih dari 0 jam", "jenis produk tidak dikenal: X", "daftar produk tidak boleh kosong". Field yang hilang atau bukan angka memakai 422 bawaan FastAPI.
+- Nama field mengikuti istilah `docs/ICE_CALCULATOR.md`; konfirmasikan dengan front-end sebelum dikunci (D-18). Rumus, parameter, dan batas status milik tim Teknik Logistik dan tidak diubah di sini.
 
 ## 6. Aturan perubahan kontrak
 
