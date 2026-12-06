@@ -13,7 +13,7 @@ Dashboard web --HTTPS--> FastAPI (api) --> services (baca) --+
 
 Dua proses terpisah dari basis kode yang sama:
 1. **API** (`uvicorn app.main:app`): menerima data, melayani dashboard.
-2. **Worker deteksi** (`python -m app.worker`) **[rencana]**: mengambil `analysis_jobs` berstatus `PENDING`, memproses, menyimpan hasil. Satu worker dulu (keputusan SDD 13).
+2. **Worker deteksi** (`python -m app.worker`) **[ada]**: mengambil `analysis_jobs` berstatus `PENDING`, memproses, menyimpan hasil. Satu worker dulu (keputusan SDD 13).
 
 Penerimaan data tidak menunggu deteksi. Itu yang membuat NFR-16 terpenuhi.
 
@@ -37,7 +37,7 @@ smart-cold-chain/
     db.py                  [ada] engine, SessionLocal, get_session
     security.py            [ada] hash kredensial perangkat, hash kata sandi
     models.py              [ada] 10 tabel (9 tabel SDD + `user_sessions`)
-    worker.py              [rencana] titik masuk worker deteksi
+    worker.py              [ada] titik masuk worker deteksi (`--once` untuk sekali jalan)
     schemas/               [ada: auth] Pydantic request/response per modul
     api/
       deps.py              [ada]    get_current_user, require_role
@@ -55,13 +55,13 @@ smart-cold-chain/
       users.py             [ada]    M2
       shipments.py         [ada]    M3 (M7 menyusul)
       devices.py           [ada]    M3
-      detection.py         [rencana] M5: process_job, reprocess_from
+      detection.py         [ada]    M5: drain, process_next, recover_stale_jobs
       dashboard.py         [rencana] M6
       audit.py             [ada]    M8: audit.record, dipakai ingestion, auth, users
       ice_calculator.py    [rencana] M9, tanpa DB
     ml/
       features.py          [ada]    build_features, satu-satunya definisi fitur (konteks 2 pendahulu untuk trend_3)
-      model.py             [rencana] muat model terlatih, predict, version
+      model.py             [ada]    DetectionModel.load/predict, versi dari metadata .json
   ml/                      skrip offline
     train.py  evaluate.py  [rencana]
     datasets/              (tidak masuk Git bila besar)
@@ -112,13 +112,13 @@ DO UPDATE SET from_measured_at = LEAST(analysis_jobs.from_measured_at, EXCLUDED.
 
 Akibatnya data terlambat menarik `from_measured_at` mundur, dan satu worker memproses ulang dari titik itu. Batch yang semuanya duplikat tidak membuat job baru.
 
-## 7. Alur worker deteksi (M5) **[rencana]**
+## 7. Alur worker deteksi (M5) **[ada]**
 
 1. Ambil job `PENDING` tertua, ubah ke `RUNNING` (`SELECT ... FOR UPDATE SKIP LOCKED` agar aman bila worker bertambah).
-2. Baca pengukuran sejak `from_measured_at` berurutan `measured_at`, ditambah satu pendahulunya.
+2. Baca pengukuran sejak `from_measured_at` berurutan `measured_at`, ditambah `CONTEXT_POINTS` (2) pengukuran sebelumnya sebagai konteks `trend_3`. Hanya titik sejak `from_measured_at` yang disimpan hasilnya.
 3. `FeatureBuilder` membentuk fitur; `DecisionTreeModel.predict` menghasilkan `NORMAL` atau `ANOMALI`.
 4. *Upsert* ke `detection_results` pada `(measurement_id, model_version)` dalam satu transaksi. Menjalankan job dua kali tidak menghasilkan baris ganda.
-5. Job menjadi `DONE`. Gagal: `FAILED` dengan `error_message` ringkas, penerimaan data tetap jalan. Job `RUNNING` yang melewati batas waktu dikembalikan ke `PENDING`.
+5. Job menjadi `DONE`. Gagal: `FAILED` dengan `error_message` ringkas, penerimaan data tetap jalan. Job `RUNNING` yang melewati `JOB_TIMEOUT_SECONDS` dikembalikan ke `PENDING`; bila sudah ada job `PENDING` untuk pasangan yang sama, titik awalnya digabung dan job macet ditutup `FAILED`. Klaim job dikomit sebelum pemrosesan, sehingga data baru yang tiba selama job berjalan membuat job `PENDING` baru. Model dimuat sekali dari `MODEL_PATH`; bila gagal, setiap job menjadi `FAILED` dan dicoba memuat lagi pada job berikutnya.
 6. Pengukuran pertama tanpa pendahulu mengikuti aturan FR-26 (keputusan D-07).
 
 Interval polling kurang dari 1 menit (NFR-04).
@@ -148,7 +148,7 @@ Semua kolom waktu `TIMESTAMPTZ`. Perubahan skema selalu lewat revisi Alembic bar
 
 ## 10. Konfigurasi
 
-Semua lewat environment (`app/config.py`): `DATABASE_URL`, `MAX_BATCH_SIZE`, `AHEAD_TOLERANCE_SECONDS`, `TOKEN_TTL_HOURS`. Variabel baru harus ditambahkan ke `.env.example` dan README pada commit yang sama.
+Semua lewat environment (`app/config.py`): `DATABASE_URL`, `MAX_BATCH_SIZE`, `AHEAD_TOLERANCE_SECONDS`, `TOKEN_TTL_HOURS`, `MODEL_PATH`, `WORKER_POLL_SECONDS`, `JOB_TIMEOUT_SECONDS`. Variabel baru harus ditambahkan ke `.env.example` dan README pada commit yang sama.
 
 ## 11. Deployment
 

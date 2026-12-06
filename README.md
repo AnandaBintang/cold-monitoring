@@ -124,6 +124,9 @@ Tes berjalan di database `coldchain_test` pada PostgreSQL asli dan membangun ula
 | `MAX_BATCH_SIZE` | `100` | Maksimum item per permintaan (413 bila lebih) |
 | `AHEAD_TOLERANCE_SECONDS` | `300` | Toleransi `measured_at` di depan waktu server sebelum diberi `time_flag = AHEAD` |
 | `TOKEN_TTL_HOURS` | `12` | Masa berlaku token login pengguna |
+| `MODEL_PATH` | `ml/models/current.joblib` | Artefak model Decision Tree (metadata `.json` di sebelahnya) |
+| `WORKER_POLL_SECONDS` | `10` | Interval polling worker deteksi (NFR-04: di bawah 60 detik) |
+| `JOB_TIMEOUT_SECONDS` | `600` | Job `RUNNING` lebih lama dari ini dikembalikan ke `PENDING` |
 
 Jangan memasukkan rahasia ke Git. Nilai pada `.env.example` hanya untuk pengembangan lokal.
 
