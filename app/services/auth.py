@@ -3,15 +3,15 @@
 Token berupa string acak buram. Server hanya menyimpan hash SHA-256-nya di
 `user_sessions`, sehingga kebocoran database tidak membocorkan token yang masih berlaku.
 """
-import json
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import config
-from app.models import AuditLog, User, UserSession
+from app.models import User, UserSession
 from app.security import hash_credential, hash_password, new_token, verify_password
+from app.services import audit
 
 # Dibandingkan bila username tidak ada, supaya waktu respons tidak membedakan
 # username yang valid dari yang tidak.
@@ -26,22 +26,14 @@ class ForbiddenError(Exception):
     """Pengguna dikenal tetapi perannya tidak berhak."""
 
 
-def _audit(session: Session, action: str, user_id: int | None, entity_id: str | None,
-           detail: dict | None = None):
-    session.add(AuditLog(
-        user_id=user_id, actor_type="USER", action=action, entity="user",
-        entity_id=(entity_id or "")[:64] or None,
-        detail=json.dumps(detail) if detail else None,
-    ))
-
-
 def login(session: Session, username: str, password: str) -> tuple[str, UserSession, User]:
     user = session.scalar(select(User).where(User.username == username))
     ok = verify_password(password, user.password_hash if user else _DUMMY_PASSWORD_HASH)
     if user is None or not ok or not user.is_active:
         reason = ("unknown_user" if user is None else
                   "inactive" if not user.is_active and ok else "bad_password")
-        _audit(session, "login_failed", user.id if user else None, username, {"reason": reason})
+        audit.record(session, "USER", "login_failed", "user", username, {"reason": reason},
+                     user_id=user.id if user else None)
         session.commit()
         raise AuthError()
 
@@ -51,7 +43,7 @@ def login(session: Session, username: str, password: str) -> tuple[str, UserSess
         token_hash=hash_credential(token), user_id=user.id, created_at=now,
         expires_at=now + timedelta(hours=config.TOKEN_TTL_HOURS))
     session.add(row)
-    _audit(session, "login_success", user.id, username)
+    audit.record(session, "USER", "login_success", "user", username, user_id=user.id)
     session.commit()
     return token, row, user
 

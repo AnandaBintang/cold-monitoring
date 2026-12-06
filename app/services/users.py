@@ -1,12 +1,11 @@
 """M2: kelola pengguna (FR-03). Pengguna tidak dihapus, hanya dinonaktifkan."""
-import json
-
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models import AuditLog, User
+from app.models import User
 from app.security import hash_password
+from app.services import audit
 
 
 class DuplicateUsername(Exception):
@@ -19,12 +18,6 @@ class UserNotFound(Exception):
 
 class LastAdministrator(Exception):
     """Perubahan akan menyisakan nol Administrator aktif."""
-
-
-def _audit(session: Session, actor: User, action: str, target_id: int, detail: dict | None = None):
-    session.add(AuditLog(
-        user_id=actor.id, actor_type="USER", action=action, entity="user",
-        entity_id=str(target_id), detail=json.dumps(detail) if detail else None))
 
 
 def list_users(session: Session) -> list[User]:
@@ -48,7 +41,8 @@ def create_user(session: Session, actor: User, username: str, full_name: str,
     except IntegrityError:
         session.rollback()
         raise DuplicateUsername()
-    _audit(session, actor, "user_created", user.id, {"username": username, "role": role})
+    audit.record(session, "USER", "user_created", "user", str(user.id),
+                 {"username": username, "role": role}, user_id=actor.id)
     session.commit()
     return user
 
@@ -87,7 +81,8 @@ def update_user(session: Session, actor: User, user_id: int, *, full_name: str |
             user.password_hash = hash_password(password)
             changed.append("password")  # hanya nama field, bukan nilainya
         if changed:
-            _audit(session, actor, "user_updated", user.id, {"fields": changed})
+            audit.record(session, "USER", "user_updated", "user", str(user.id),
+                         {"fields": changed}, user_id=actor.id)
         session.commit()
         return user
     except Exception:

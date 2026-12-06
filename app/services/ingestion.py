@@ -4,7 +4,6 @@ Urutan sesuai SDD: autentikasi perangkat, relasi perangkat dan Shipment ID, bata
 batch, validasi per item, lalu satu transaksi yang menyimpan item valid, mencatat
 sync_logs, dan membuat job analisis. Acknowledgment hanya dikembalikan setelah COMMIT.
 """
-import json
 import logging
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -15,9 +14,10 @@ from sqlalchemy.orm import Session
 
 from app import config
 from app.models import (
-    AnalysisJob, AuditLog, Device, Measurement, ShipmentDevice, SyncLog,
+    AnalysisJob, Device, Measurement, ShipmentDevice, SyncLog,
 )
 from app.security import hash_credential, verify_credential
+from app.services import audit
 from app.services.validation import validate_item
 
 log = logging.getLogger(__name__)
@@ -47,14 +47,6 @@ class IngestResult:
     rejected: list[dict] = field(default_factory=list)
 
 
-def _audit(session: Session, action: str, entity: str, entity_id: str | None, detail: dict | None = None):
-    session.add(AuditLog(
-        actor_type="DEVICE", action=action, entity=entity,
-        entity_id=(entity_id or "")[:64] or None,
-        detail=json.dumps(detail) if detail else None,
-    ))
-
-
 def _enqueue_job(session: Session, device_id: str, shipment_id: str, from_measured_at: datetime):
     """Satu job PENDING per perangkat dan pengiriman; data lebih lama menurunkan batas awalnya."""
     stmt = pg_insert(AnalysisJob).values(
@@ -73,7 +65,7 @@ def _authenticate(session: Session, device_id: str, credential: str | None) -> D
     stored = device.credential_hash if device else _DUMMY_HASH
     ok = verify_credential(credential or "", stored)
     if device is None or not device.is_active or not ok:
-        _audit(session, "device_auth_failed", "device", device_id)
+        audit.record(session, "DEVICE", "device_auth_failed", "device", device_id)
         session.commit()
         raise AuthError()
     return device
@@ -86,7 +78,7 @@ def receive_batch(session: Session, device_id: str, shipment_id: str,
 
     link = session.get(ShipmentDevice, (shipment_id, device_id))
     if link is None:
-        _audit(session, "device_shipment_mismatch", "shipment", shipment_id, {"device_id": device_id})
+        audit.record(session, "DEVICE", "device_shipment_mismatch", "shipment", shipment_id, {"device_id": device_id})
         session.commit()
         raise RelationError()
     if len(items) > config.MAX_BATCH_SIZE:
@@ -148,9 +140,9 @@ def receive_batch(session: Session, device_id: str, shipment_id: str,
         if earliest is not None:
             _enqueue_job(session, device_id, shipment_id, earliest)
         for event_id in conflicts:
-            _audit(session, "event_id_conflict", "measurement", event_id, {"device_id": device_id})
+            audit.record(session, "DEVICE", "event_id_conflict", "measurement", event_id, {"device_id": device_id})
         if result.rejected:
-            _audit(session, "items_rejected", "sync_log", str(sync.id),
+            audit.record(session, "DEVICE", "items_rejected", "sync_log", str(sync.id),
                    {"device_id": device_id, "count": len(result.rejected)})
         session.commit()
     except Exception:

@@ -57,7 +57,7 @@ smart-cold-chain/
       devices.py           [rencana] M3
       detection.py         [rencana] M5: process_job, reprocess_from
       dashboard.py         [rencana] M6
-      audit.py             [rencana] M8 (saat ini _audit di ingestion.py)
+      audit.py             [ada]    M8: audit.record, dipakai ingestion, auth, users
       ice_calculator.py    [rencana] M9, tanpa DB
     ml/
       features.py          [rencana] FeatureBuilder, satu-satunya definisi fitur
