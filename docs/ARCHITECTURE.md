@@ -63,7 +63,7 @@ smart-cold-chain/
       features.py          [ada]    build_features, satu-satunya definisi fitur (konteks 2 pendahulu untuk trend_3)
       model.py             [ada]    DetectionModel.load/predict, versi dari metadata .json
   ml/                      skrip offline
-    train.py  evaluate.py  [rencana]
+    train.py  evaluate.py  synthetic.py  data.py  [ada]
     datasets/              (tidak masuk Git bila besar)
     models/                artefak .joblib dengan nomor versi
   migrations/              [ada] Alembic, revisi 0001

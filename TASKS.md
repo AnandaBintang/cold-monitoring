@@ -48,7 +48,7 @@ Baca `docs/ML_SPEC.md` sebelum mulai.
   - Selesai bila: menjalankan job dua kali tidak membuat baris ganda; model gagal dimuat membuat job `FAILED` sementara `POST /measurements` tetap berjalan; job `RUNNING` yang kedaluwarsa dikembalikan ke `PENDING`; hasil muncul dalam kurang dari 1 menit pada interval polling bawaan (NFR-04). Gunakan model kecil yang dilatih di dalam tes.
 - [x] T-33 Reprocessing data terlambat (FR-28, FR-29).
   - Selesai bila: tes mengirim data baru, memproses, lalu mengirim data lama yang menyela; setelah worker jalan lagi, jumlah baris hasil sama dengan jumlah pengukuran dan label pengukuran terdampak dihitung ulang.
-- [ ] T-34 `ml/train.py` dan `ml/evaluate.py` (FR-30): pembagian per pengiriman atau waktu, artefak `dt-<versi>.joblib` dengan metadata, laporan *confusion matrix*, *precision*, *recall*, F1.
+- [x] T-34 `ml/train.py` dan `ml/evaluate.py` (FR-30): pembagian per pengiriman atau waktu, artefak `dt-<versi>.joblib` dengan metadata, laporan *confusion matrix*, *precision*, *recall*, F1.
   - Selesai bila: skrip berjalan end to end pada dataset yang terdokumentasi. Bila hanya dataset sintetis tersedia, laporan diberi label "sintetis, hanya uji pipeline" dan tidak ada klaim kinerja.
 - [ ] T-35 `NFR-21`: respons riwayat dan anomali menyertakan `model_version` dan `analyzed_at`.
 

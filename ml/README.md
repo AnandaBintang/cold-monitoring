@@ -44,4 +44,4 @@ python -m ml.train --dataset ml/datasets/synthetic_v1.csv --version synthetic-v1
 python -m ml.evaluate --dataset ml/datasets/synthetic_v1.csv --model ml/models/dt-synthetic-v1.joblib --out ml/reports/synthetic-v1.md
 ```
 
-Pembagian data per pengiriman (pengiriman utuh masuk latih atau uji, bukan baris acak). Bila hanya ada satu pengiriman, pembagian menurut waktu. Server memuat model dari `MODEL_PATH`.
+`ml/models/*.json` dan `ml/reports/` tidak masuk Git. Pembagian data per pengiriman (pengiriman utuh masuk latih atau uji, bukan baris acak). Bila hanya ada satu pengiriman, pembagian menurut waktu. Server memuat model dari `MODEL_PATH`.

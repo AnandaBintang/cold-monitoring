@@ -6,3 +6,5 @@ __pycache__/
 *.egg-info/
 ml/models/*.joblib
 ml/datasets/*.csv
+ml/models/*.json
+ml/reports/
