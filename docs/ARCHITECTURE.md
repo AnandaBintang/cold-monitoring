@@ -44,10 +44,9 @@ smart-cold-chain/
       measurements.py      [ada]    M4
       auth.py              [ada]    M1
       users.py             [ada]    M2
-      shipments.py         [ada]    M3 (M6, M7 menyusul: riwayat, anomali, traceability)
+      shipments.py         [ada]    M3, M6, M7 (riwayat, anomali, traceability)
       devices.py           [ada]    M3
-      dashboard.py         [ada]    M6: ringkasan pengiriman aktif
-      history.py           [ada]    M6/M7: riwayat, anomali, traceability (hanya baca)
+      dashboard.py         [ada]    M6
       ice_calculations.py  [rencana] M9
     services/
       validation.py        [ada]    validasi item pengukuran

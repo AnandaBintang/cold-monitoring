@@ -102,7 +102,33 @@ Query: `from`, `to` (ISO 8601 **dengan zona waktu**, keduanya inklusif terhadap 
 - `detection` selalu ada; isinya `null` bila belum dianalisis (lihat 2e). Koordinat belum disertakan (T-44).
 - Kueri memakai indeks `(shipment_id, measured_at)`; uji memeriksa rencana kueri.
 
-## 2e. Hasil deteksi pada respons baca **[kontrak; endpoint di T-40 dan T-41]**
+### GET /shipments/{id}/anomalies (semua peran login)
+
+Parameter dan bentuk respons sama dengan riwayat, tetapi hanya pengukuran yang hasil deteksi terbarunya `Anomali`, urut `measured_at` menaik, berhalaman. Pengukuran yang belum dianalisis tidak muncul. Setiap item memuat `model_version` dan `analyzed_at`.
+
+### GET /dashboard/summary (semua peran login)
+
+```json
+{
+  "active_shipments": 1,
+  "anomaly_total": 2,
+  "shipments": [
+    {
+      "shipment_id": "SHP-2026-001", "commodity_type": "Tuna", "origin": "Jakarta", "destination": "Bandung",
+      "anomaly_count": 2,
+      "last_measurement": {
+        "measured_at": "...Z", "received_at": "...Z", "delay_seconds": 12.4,
+        "temperature": 3.1, "humidity": 75.4, "device_id": "IOT-001",
+        "detection": {"label": "Normal", "model_version": "synthetic-v1", "analyzed_at": "...Z"}
+      }
+    }
+  ]
+}
+```
+
+Hanya pengiriman `AKTIF`. `last_measurement` memakai `measured_at` terbesar (bukan baris yang terakhir diterima) dan `null` bila belum ada data. `delay_seconds` = `received_at - measured_at`: nilai besar berarti data tiba terlambat (perangkat sempat offline), sehingga dashboard tidak boleh menampilkannya sebagai pembacaan *real-time*. `anomaly_count` menghitung pengukuran dengan label terbaru `Anomali`.
+
+## 2e. Hasil deteksi pada respons baca **[ada]**
 
 Setiap pengukuran pada respons riwayat dan anomali membawa objek hasil dengan bentuk tetap (NFR-21):
 
@@ -191,9 +217,7 @@ Request: `{"device_id": "IOT-001", "attached_at": "<ISO 8601 dengan zona waktu, 
 
 | Metode | Jalur | Fungsi | Modul |
 |---|---|---|---|
-| GET | `/shipments/{id}/anomalies` | Log anomali | M6 |
 | GET | `/shipments/{id}/traceability` | Riwayat lengkap dan laporan | M7 |
-| GET | `/dashboard/summary` | Kartu ringkasan, pengiriman aktif | M6 |
 | POST | `/ice-calculations` | Hitung kebutuhan es, tanpa penyimpanan | M9 |
 
 Bentuk respons riwayat (usulan, selaraskan dengan front-end sebelum dikunci):

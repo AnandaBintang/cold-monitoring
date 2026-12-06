@@ -56,7 +56,7 @@ Baca `docs/ML_SPEC.md` sebelum mulai.
 
 - [x] T-40 `GET /shipments/{id}/measurements`: rentang `measured_at`, berhalaman, urut `measured_at`, memuat `measured_at` dan `received_at` terpisah, `label` bernilai `null` bila belum dianalisis (FR-32, FR-33, NFR-11).
   - Selesai bila: data terlambat muncul di posisi kronologis yang benar; halaman 1 dengan banyak data tetap cepat (periksa rencana kueri memakai indeks `(shipment_id, measured_at)`).
-- [ ] T-41 `GET /shipments/{id}/anomalies` (FR-35) dan `GET /dashboard/summary` (FR-31, FR-36).
+- [x] T-41 `GET /shipments/{id}/anomalies` (FR-35) dan `GET /dashboard/summary` (FR-31, FR-36).
   - Selesai bila: "pengukuran terkini" memakai `measured_at` terbesar, bukan baris yang terakhir diterima; selisih `received_at - measured_at` dikembalikan sebagai indikator keterlambatan.
 - [ ] T-42 `GET /shipments/{id}/traceability` (FR-38, FR-39): riwayat lengkap, tetap tersedia setelah pengiriman `SELESAI`.
   - Selesai bila: nama pengemudi mengikuti keputusan D-09 per peran (NFR-10).
