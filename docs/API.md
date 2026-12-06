@@ -128,6 +128,22 @@ Parameter dan bentuk respons sama dengan riwayat, tetapi hanya pengukuran yang h
 
 Hanya pengiriman `AKTIF`. `last_measurement` memakai `measured_at` terbesar (bukan baris yang terakhir diterima) dan `null` bila belum ada data. `delay_seconds` = `received_at - measured_at`: nilai besar berarti data tiba terlambat (perangkat sempat offline), sehingga dashboard tidak boleh menampilkannya sebagai pembacaan *real-time*. `anomaly_count` menghitung pengukuran dengan label terbaru `Anomali`.
 
+### GET /shipments/{id}/traceability (semua peran login)
+
+Riwayat lengkap tanpa paginasi, tetap tersedia setelah pengiriman `SELESAI`:
+
+```json
+{
+  "shipment": {"shipment_id": "...", "status": "SELESAI", "driver_name": null, "...": "..."},
+  "devices": [{"shipment_id": "...", "device_id": "IOT-001", "attached_at": "...Z", "detached_at": "...Z"}],
+  "summary": {"total_measurements": 4, "analyzed": 3, "not_analyzed": 1, "anomalies": 1,
+              "first_measured_at": "...Z", "last_measured_at": "...Z"},
+  "measurements": ["... item yang sama dengan riwayat, urut measured_at ..."]
+}
+```
+
+`driver_name` bernilai `null` bagi `MANAJER` (usulan D-09, belum final). Pengiriman dengan puluhan ribu pengukuran menghasilkan respons besar; untuk penelusuran bertahap pakai `/measurements`, dan unduhan laporan (T-43) menunggu D-11.
+
 ## 2e. Hasil deteksi pada respons baca **[ada]**
 
 Setiap pengukuran pada respons riwayat dan anomali membawa objek hasil dengan bentuk tetap (NFR-21):
@@ -217,7 +233,6 @@ Request: `{"device_id": "IOT-001", "attached_at": "<ISO 8601 dengan zona waktu, 
 
 | Metode | Jalur | Fungsi | Modul |
 |---|---|---|---|
-| GET | `/shipments/{id}/traceability` | Riwayat lengkap dan laporan | M7 |
 | POST | `/ice-calculations` | Hitung kebutuhan es, tanpa penyimpanan | M9 |
 
 Bentuk respons riwayat (usulan, selaraskan dengan front-end sebelum dikunci):
