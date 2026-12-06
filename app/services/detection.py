@@ -138,19 +138,23 @@ def drain(session: Session, get_model: Callable[[], DetectionModel]) -> int:
 API_LABELS = {"NORMAL": "Normal", "ANOMALI": "Anomali"}
 
 
-def latest_results() -> Select:
+def latest_results(measurement_ids=None) -> Select:
     """Subquery: hasil terbaru (menurut `analyzed_at`) per pengukuran, dengan `model_version`.
 
-    Dipakai endpoint riwayat dan anomali (NFR-21). Hasil versi model lama tetap tersimpan
+    `measurement_ids` (daftar atau subquery) membatasi pekerjaan ke pengukuran yang dibutuhkan. Dipakai endpoint riwayat dan anomali (NFR-21). Hasil versi model lama tetap tersimpan
     (D-05), tetapi tampilan memakai yang terbaru. Join dengan `measurement_id`.
     """
-    ranked = select(
+    inner = select(
         DetectionResult.measurement_id, DetectionResult.label,
         DetectionResult.model_version, DetectionResult.analyzed_at,
         func.row_number().over(
             partition_by=DetectionResult.measurement_id,
             order_by=(DetectionResult.analyzed_at.desc(), DetectionResult.id.desc())).label("rn"),
-    ).subquery()
+    )
+    if measurement_ids is not None:
+        # Filter pada kolom partisi didorong ke dalam window oleh planner PostgreSQL.
+        inner = inner.where(DetectionResult.measurement_id.in_(measurement_ids))
+    ranked = inner.subquery()
     return select(ranked.c.measurement_id, ranked.c.label, ranked.c.model_version,
                   ranked.c.analyzed_at).where(ranked.c.rn == 1)
 

@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
+from app.schemas.common import UtcDatetime
 
 Role = Literal["ADMINISTRATOR", "OPERATOR", "MANAJER"]
 
@@ -27,4 +28,4 @@ class UserDetail(BaseModel):
     full_name: str
     role: str
     is_active: bool
-    created_at: datetime
+    created_at: UtcDatetime

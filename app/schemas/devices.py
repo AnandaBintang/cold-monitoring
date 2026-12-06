@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from pydantic import BaseModel, Field
+from app.schemas.common import UtcDatetime
 
 
 class DeviceCreate(BaseModel):
@@ -12,7 +13,7 @@ class DeviceOut(BaseModel):
     device_id: str
     description: str | None
     is_active: bool
-    registered_at: datetime
+    registered_at: UtcDatetime
 
 
 class DeviceCreated(DeviceOut):

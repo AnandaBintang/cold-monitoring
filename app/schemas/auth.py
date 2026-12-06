@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from pydantic import BaseModel, Field
+from app.schemas.common import UtcDatetime
 
 
 class LoginRequest(BaseModel):
@@ -18,5 +19,5 @@ class UserOut(BaseModel):
 class LoginResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
-    expires_at: datetime
+    expires_at: UtcDatetime
     user: UserOut

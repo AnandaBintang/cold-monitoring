@@ -76,6 +76,32 @@ Perilaku penting:
 - `measured_at` lebih dari 300 detik di depan waktu server: tetap disimpan dengan `time_flag = 'AHEAD'`.
 - Urutan item dalam batch tidak berpengaruh pada hasil.
 
+## 2f. Riwayat pengukuran **[ada]** (semua peran login)
+
+### GET /shipments/{id}/measurements
+
+Query: `from`, `to` (ISO 8601 **dengan zona waktu**, keduanya inklusif terhadap `measured_at`; tanpa zona waktu: 422), `limit` (default 100, 1 sampai 500), `cursor`.
+
+```json
+{
+  "items": [
+    {
+      "measurement_id": 12, "event_id": "EVT-1001", "device_id": "IOT-001",
+      "measured_at": "2026-12-06T08:00:00Z", "received_at": "2026-12-06T09:30:10Z",
+      "delay_seconds": 5410.0, "time_flag": "NORMAL",
+      "temperature": -18.5, "humidity": 75.4, "vibration": null, "light_lux": null,
+      "detection": {"label": "Normal", "model_version": "synthetic-v1", "analyzed_at": "2026-12-06T09:30:20Z"}
+    }
+  ],
+  "next_cursor": "MjAyNi0xMi0wNlQwODowMDowMCswMDowMHwxMg"
+}
+```
+
+- Urutan `measured_at` menaik, lalu `id`; data terlambat muncul di posisi kronologis, bukan di akhir. `measured_at` dan `received_at` selalu dikirim terpisah, `delay_seconds` = selisihnya.
+- Paginasi keyset: kirim `next_cursor` apa adanya sebagai `cursor`; `null` berarti halaman terakhir. Cursor buram dan hanya berlaku untuk urutan ini; cursor rusak memberi 422. Pengukuran yang tiba saat Anda menelusuri halaman ikut muncul bila posisinya di depan kursor.
+- `detection` selalu ada; isinya `null` bila belum dianalisis (lihat 2e). Koordinat belum disertakan (T-44).
+- Kueri memakai indeks `(shipment_id, measured_at)`; uji memeriksa rencana kueri.
+
 ## 2e. Hasil deteksi pada respons baca **[kontrak; endpoint di T-40 dan T-41]**
 
 Setiap pengukuran pada respons riwayat dan anomali membawa objek hasil dengan bentuk tetap (NFR-21):
@@ -165,7 +191,6 @@ Request: `{"device_id": "IOT-001", "attached_at": "<ISO 8601 dengan zona waktu, 
 
 | Metode | Jalur | Fungsi | Modul |
 |---|---|---|---|
-| GET | `/shipments/{id}/measurements` | Riwayat menurut rentang `measured_at`, berhalaman | M6 |
 | GET | `/shipments/{id}/anomalies` | Log anomali | M6 |
 | GET | `/shipments/{id}/traceability` | Riwayat lengkap dan laporan | M7 |
 | GET | `/dashboard/summary` | Kartu ringkasan, pengiriman aktif | M6 |

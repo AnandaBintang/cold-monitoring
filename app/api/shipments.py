@@ -1,14 +1,16 @@
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import AwareDatetime
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_role
 from app.db import get_session
 from app.models import Shipment, User
+from app.schemas.history import MeasurementPage, Traceability
 from app.schemas.shipments import (
     AttachDevice, AttachmentOut, ShipmentCreate, ShipmentOut, ShipmentUpdate)
-from app.services import shipments
+from app.services import history, shipments
 
 router = APIRouter(prefix="/shipments")
 Writer = Annotated[User, Depends(require_role("ADMINISTRATOR", "OPERATOR"))]
@@ -84,3 +86,52 @@ def attach_device(shipment_id: str, payload: AttachDevice, user: Writer, session
         raise HTTPException(409, "Perangkat masih terpasang di pengiriman aktif atau sudah pernah terpasang di pengiriman ini.")
     return {"shipment_id": link.shipment_id, "device_id": link.device_id,
             "attached_at": link.attached_at, "detached_at": link.detached_at}
+
+
+def _detail_errors(exc: Exception):
+    if isinstance(exc, shipments.ShipmentNotFound):
+        return HTTPException(404, "Pengiriman tidak ditemukan.")
+    return HTTPException(422, "Cursor tidak valid.")
+
+
+@router.get("/{shipment_id}/measurements", response_model=MeasurementPage)
+def list_measurements(
+    shipment_id: str, user: Reader, session: Db,
+    start: Annotated[AwareDatetime | None, Query(alias="from")] = None,
+    end: Annotated[AwareDatetime | None, Query(alias="to")] = None,
+    limit: Annotated[int, Query(ge=1, le=500)] = 100,
+    cursor: str | None = None,
+):
+    try:
+        items, nxt = history.list_measurements(
+            session, shipment_id, start=start, end=end, limit=limit, cursor=cursor)
+    except (shipments.ShipmentNotFound, history.InvalidCursor) as e:
+        raise _detail_errors(e)
+    return {"items": items, "next_cursor": nxt}
+
+
+@router.get("/{shipment_id}/anomalies", response_model=MeasurementPage)
+def list_anomalies(
+    shipment_id: str, user: Reader, session: Db,
+    start: Annotated[AwareDatetime | None, Query(alias="from")] = None,
+    end: Annotated[AwareDatetime | None, Query(alias="to")] = None,
+    limit: Annotated[int, Query(ge=1, le=500)] = 100,
+    cursor: str | None = None,
+):
+    try:
+        items, nxt = history.list_measurements(
+            session, shipment_id, start=start, end=end, limit=limit, cursor=cursor,
+            anomalies_only=True)
+    except (shipments.ShipmentNotFound, history.InvalidCursor) as e:
+        raise _detail_errors(e)
+    return {"items": items, "next_cursor": nxt}
+
+
+@router.get("/{shipment_id}/traceability", response_model=Traceability)
+def get_traceability(shipment_id: str, user: Reader, session: Db):
+    try:
+        data = history.traceability(session, shipment_id)
+    except shipments.ShipmentNotFound as e:
+        raise _detail_errors(e)
+    data["shipment"] = _out(data["shipment"], user)   # D-09: nama pengemudi per peran
+    return data

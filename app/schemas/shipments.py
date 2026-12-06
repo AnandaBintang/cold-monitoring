@@ -2,9 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from pydantic import AwareDatetime, BaseModel, Field
-
-Temp = Decimal
-
+from app.schemas.common import UtcDatetime
 
 class ShipmentCreate(BaseModel):
     commodity_type: str = Field(min_length=1, max_length=60)
@@ -28,14 +26,14 @@ class ShipmentUpdate(BaseModel):
 class ShipmentOut(BaseModel):
     shipment_id: str
     commodity_type: str
-    temp_min_c: Decimal | None
-    temp_max_c: Decimal | None
+    temp_min_c: float | None
+    temp_max_c: float | None
     origin: str | None
     destination: str | None
     driver_name: str | None
     status: str
-    created_at: datetime
-    closed_at: datetime | None
+    created_at: UtcDatetime
+    closed_at: UtcDatetime | None
 
 
 class AttachDevice(BaseModel):
@@ -47,5 +45,5 @@ class AttachDevice(BaseModel):
 class AttachmentOut(BaseModel):
     shipment_id: str
     device_id: str
-    attached_at: datetime
-    detached_at: datetime | None
+    attached_at: UtcDatetime
+    detached_at: UtcDatetime | None
