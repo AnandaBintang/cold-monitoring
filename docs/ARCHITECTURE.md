@@ -45,7 +45,7 @@ smart-cold-chain/
       auth.py              [ada]    M1
       users.py             [ada]    M2
       shipments.py         [rencana] M3, M6, M7 (riwayat, anomali, traceability)
-      devices.py           [rencana] M3
+      devices.py           [ada]    M3
       dashboard.py         [rencana] M6
       ice_calculations.py  [rencana] M9
     services/
@@ -54,7 +54,7 @@ smart-cold-chain/
       auth.py              [ada]    M1: login, get_user_by_token
       users.py             [ada]    M2
       shipments.py         [rencana] M3, M7
-      devices.py           [rencana] M3
+      devices.py           [ada]    M3
       detection.py         [rencana] M5: process_job, reprocess_from
       dashboard.py         [rencana] M6
       audit.py             [ada]    M8: audit.record, dipakai ingestion, auth, users

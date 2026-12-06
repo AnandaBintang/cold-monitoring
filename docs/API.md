@@ -118,11 +118,19 @@ Respons: `id`, `username`, `full_name`, `role`, `is_active`, `created_at`. Hash 
 - 404: id tidak ada. Tidak ada `DELETE`; nonaktifkan dengan `is_active: false`. Pengguna nonaktif langsung kehilangan token yang masih berlaku.
 - Audit: `user_created` dan `user_updated` (dengan `user_id` pelaku). `user_updated` hanya mencatat nama field yang berubah, tidak pernah kata sandi.
 
+## 2c. Perangkat **[ada]** (hanya `ADMINISTRATOR`)
+
+| Metode | Jalur | Fungsi |
+|---|---|---|
+| GET | `/devices` | Daftar perangkat: `device_id`, `description`, `is_active`, `registered_at` |
+| POST | `/devices` | Registrasi: `device_id` (huruf/angka/`._-`), `description` opsional. 201 |
+
+Respons 201 memuat `credential` (acak, `secrets.token_urlsafe(32)`) **satu kali saja**. Server hanya menyimpan hash SHA-256; daftar dan detail tidak pernah memuat kredensial, jadi bila hilang perangkat harus diregistrasi ulang. 409 bila `device_id` sudah ada. Audit: `device_registered`.
+
 ## 3. Endpoint pengguna **[rencana]**
 
 | Metode | Jalur | Fungsi | Modul |
 |---|---|---|---|
-| GET, POST | `/devices` | Daftar dan registrasi perangkat; kredensial tampil sekali | M3 |
 | GET, POST | `/shipments` | Daftar dan registrasi pengiriman | M3 |
 | PUT | `/shipments/{id}` | Ubah pengiriman aktif | M3 |
 | POST | `/shipments/{id}/close` | Tutup pengiriman | M3 |

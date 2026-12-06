@@ -30,7 +30,7 @@ Definisi selesai berlaku untuk semua tugas:
 ## Fase 2. Pengiriman dan perangkat (M3, M8)
 
 - [x] T-20 Pindahkan `_audit` dari `ingestion.py` ke `services/audit.py` dan pakai ulang di ingest (NFR-08). Perilaku ingest tidak berubah; 17 tes lama tetap lulus.
-- [ ] T-21 `POST /devices`, `GET /devices` (FR-07), hanya `ADMINISTRATOR`.
+- [x] T-21 `POST /devices`, `GET /devices` (FR-07), hanya `ADMINISTRATOR`.
   - Selesai bila: kredensial perangkat dibangkitkan acak, ditampilkan sekali di respons pembuatan, disimpan sebagai hash; daftar tidak pernah menampilkan kredensial.
 - [ ] T-22 `POST/GET /shipments`, `PUT /shipments/{id}`, `POST /shipments/{id}/close` (FR-04 sampai FR-06).
   - Selesai bila: Shipment ID dibangkitkan sistem (`SHP-{tahun}-{urut}`) dengan nomor urut diambil di dalam transaksi (uji dua permintaan paralel tidak menghasilkan ID sama); ubah pengiriman `SELESAI`: 409; penutupan mengisi `closed_at` dan `detached_at` relasi terbuka dalam satu transaksi.
