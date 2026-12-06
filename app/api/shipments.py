@@ -1,0 +1,68 @@
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_current_user, require_role
+from app.db import get_session
+from app.models import Shipment, User
+from app.schemas.shipments import ShipmentCreate, ShipmentOut, ShipmentUpdate
+from app.services import shipments
+
+router = APIRouter(prefix="/shipments")
+Writer = Annotated[User, Depends(require_role("ADMINISTRATOR", "OPERATOR"))]
+Reader = Annotated[User, Depends(get_current_user)]
+Db = Annotated[Session, Depends(get_session)]
+
+
+def _out(s: Shipment, user: User) -> dict:
+    return {
+        "shipment_id": s.shipment_id, "commodity_type": s.commodity_type,
+        "temp_min_c": s.temp_min_c, "temp_max_c": s.temp_max_c,
+        "origin": s.origin, "destination": s.destination,
+        # D-09 (usulan): nama pengemudi disembunyikan bagi MANAJER.
+        "driver_name": None if user.role == "MANAJER" else s.driver_name,
+        "status": s.status, "created_at": s.created_at, "closed_at": s.closed_at,
+    }
+
+
+def _map(exc: Exception):
+    if isinstance(exc, shipments.ShipmentNotFound):
+        return HTTPException(404, "Pengiriman tidak ditemukan.")
+    if isinstance(exc, shipments.ShipmentClosed):
+        return HTTPException(409, "Pengiriman sudah selesai dan tidak dapat diubah.")
+    if isinstance(exc, shipments.InvalidTempRange):
+        return HTTPException(422, "Suhu minimum tidak boleh lebih besar dari suhu maksimum.")
+    return exc
+
+
+@router.get("", response_model=list[ShipmentOut])
+def list_shipments(user: Reader, session: Db, status: Literal["AKTIF", "SELESAI"] | None = None):
+    return [_out(s, user) for s in shipments.list_shipments(session, status)]
+
+
+@router.post("", response_model=ShipmentOut, status_code=201)
+def create_shipment(payload: ShipmentCreate, user: Writer, session: Db):
+    try:
+        return _out(shipments.create_shipment(session, user, **payload.model_dump()), user)
+    except shipments.InvalidTempRange as e:
+        raise _map(e)
+
+
+@router.put("/{shipment_id}", response_model=ShipmentOut)
+def update_shipment(shipment_id: str, payload: ShipmentUpdate, user: Writer, session: Db):
+    try:
+        s = shipments.update_shipment(session, user, shipment_id,
+                                      **payload.model_dump(exclude_unset=True))
+    except (shipments.ShipmentNotFound, shipments.ShipmentClosed, shipments.InvalidTempRange) as e:
+        raise _map(e)
+    return _out(s, user)
+
+
+@router.post("/{shipment_id}/close", response_model=ShipmentOut)
+def close_shipment(shipment_id: str, user: Writer, session: Db):
+    try:
+        s = shipments.close_shipment(session, user, shipment_id)
+    except (shipments.ShipmentNotFound, shipments.ShipmentClosed) as e:
+        raise _map(e)
+    return _out(s, user)

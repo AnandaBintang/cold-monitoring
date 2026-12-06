@@ -127,13 +127,25 @@ Respons: `id`, `username`, `full_name`, `role`, `is_active`, `created_at`. Hash 
 
 Respons 201 memuat `credential` (acak, `secrets.token_urlsafe(32)`) **satu kali saja**. Server hanya menyimpan hash SHA-256; daftar dan detail tidak pernah memuat kredensial, jadi bila hilang perangkat harus diregistrasi ulang. 409 bila `device_id` sudah ada. Audit: `device_registered`.
 
+## 2d. Pengiriman **[ada]**
+
+| Metode | Jalur | Peran | Fungsi |
+|---|---|---|---|
+| GET | `/shipments?status=AKTIF\|SELESAI` | semua peran login | Daftar, terbaru dahulu |
+| POST | `/shipments` | ADMINISTRATOR, OPERATOR | Buat. Wajib `commodity_type`; opsional `temp_min_c`, `temp_max_c`, `origin`, `destination`, `driver_name`. 201 |
+| PUT | `/shipments/{id}` | ADMINISTRATOR, OPERATOR | Ubah field yang dikirim. Status tidak bisa diubah di sini |
+| POST | `/shipments/{id}/close` | ADMINISTRATOR, OPERATOR | Tutup pengiriman |
+
+- `shipment_id` dibangkitkan server: `SHP-{tahun UTC}-{urut 3 digit}`. Nomor urut diambil dalam transaksi dengan kunci penasihat PostgreSQL, sehingga permintaan paralel tidak menghasilkan ID sama. Nomor urut dihitung dari ID terbesar pada tahun itu.
+- 404 id tidak ada. 409 mengubah atau menutup pengiriman `SELESAI`. 422 bila `temp_min_c` lebih besar dari `temp_max_c` (juga setelah digabung dengan nilai tersimpan pada PUT) atau input tidak valid.
+- Menutup mengisi `closed_at`, mengubah status ke `SELESAI`, dan mengisi `detached_at` semua relasi perangkat yang masih terbuka, dalam satu transaksi. Data terlambat tetap diterima selama `measured_at` dalam masa pemasangan (D-08).
+- `driver_name` bernilai `null` bagi `MANAJER` (usulan D-09, belum final).
+- Audit: `shipment_created`, `shipment_updated`, `shipment_closed`.
+
 ## 3. Endpoint pengguna **[rencana]**
 
 | Metode | Jalur | Fungsi | Modul |
 |---|---|---|---|
-| GET, POST | `/shipments` | Daftar dan registrasi pengiriman | M3 |
-| PUT | `/shipments/{id}` | Ubah pengiriman aktif | M3 |
-| POST | `/shipments/{id}/close` | Tutup pengiriman | M3 |
 | POST | `/shipments/{id}/devices` | Pasang perangkat | M3 |
 | GET | `/shipments/{id}/measurements` | Riwayat menurut rentang `measured_at`, berhalaman | M6 |
 | GET | `/shipments/{id}/anomalies` | Log anomali | M6 |
