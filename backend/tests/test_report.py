@@ -1,6 +1,9 @@
 import csv
 import io
 import re
+from datetime import datetime, timedelta, timezone
+
+import pytest
 
 from tests.conftest import SHIPMENT, item
 from tests.test_auth import bearer, login, make_user
@@ -100,3 +103,43 @@ def test_device_clock_ahead_is_explained_in_plain_words(client, post):
     data = rows(client.get(BASE + SHIPMENT + "/report", headers=hdr(client)))
     notes = {d["ID kejadian"]: d["Catatan waktu"] for d in data}
     assert notes["EVT-0001"] == "Jam perangkat lebih cepat dari server" and notes["EVT-0002"] == ""
+
+
+def test_chunk_boundaries_do_not_lose_duplicate_or_reorder_rows(client, post, monkeypatch):
+    """Potongan kecil, dengan beberapa pengukuran berwaktu ukur sama tepat di batas potongan."""
+    from app.services import reports
+    same = (datetime.now(timezone.utc) - timedelta(minutes=30)).isoformat()
+    batch = [item(n, 100 - n, 3.0) for n in range(1, 8)]
+    batch += [{**item(n, 0, 3.0), "measured_at": same} for n in range(8, 12)]   # 4 baris, waktu ukur sama
+    assert post(batch).status_code == 200
+    h = hdr(client)
+    big = client.get(BASE + SHIPMENT + "/report", headers=h).text
+    for size in (1, 2, 3, 5, 11, 12):
+        monkeypatch.setattr(reports, "CHUNK_SIZE", size)
+        small = client.get(BASE + SHIPMENT + "/report", headers=h).text
+        assert small == big, "ukuran potongan %d mengubah isi" % size
+    ids = [d["ID kejadian"] for d in rows(client.get(BASE + SHIPMENT + "/report", headers=h))]
+    assert len(ids) == 11 and len(set(ids)) == 11
+
+
+def test_stream_is_chunked_and_holds_no_database_connection_between_chunks(client, post, monkeypatch):
+    from app.db import SessionLocal, engine
+    from app.services import reports
+    post([item(n, 100 - n, 3.0) for n in range(1, 11)])
+    monkeypatch.setattr(reports, "CHUNK_SIZE", 3)
+    parts, held = [], []
+    for part in reports.shipment_csv(SessionLocal, SHIPMENT):
+        parts.append(part)
+        held.append(engine.pool.checkedout())
+    assert len(parts) == 1 + 4                      # judul, lalu 3 + 3 + 3 + 1 baris
+    assert parts[0].startswith("\ufeffID Pengiriman")
+    assert held == [0] * 5                          # koneksi dilepas sebelum tiap potongan diserahkan
+    assert sum(p.count("\r\n") for p in parts) == 11
+
+
+def test_unknown_shipment_fails_before_the_first_chunk(client):
+    from app.db import SessionLocal
+    from app.services import reports
+    from app.services.shipments import ShipmentNotFound
+    with pytest.raises(ShipmentNotFound):
+        next(reports.shipment_csv(SessionLocal, "SHP-0-0"))

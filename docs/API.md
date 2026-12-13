@@ -127,7 +127,7 @@ Berkas dibuat untuk dibaca orang awam di Excel atau Google Sheets (keputusan A-1
 | `Catatan waktu` | `Jam perangkat lebih cepat dari server` bila waktu ukur melewati waktu server melebihi toleransi |
 | `ID kejadian`, `Versi model` | Untuk penelusuran teknis |
 
-Zona waktu tampilan diatur oleh `REPORT_TIMEZONE` (bawaan `Asia/Jakarta`, tertulis WIB di judul kolom). Hanya berkas ini yang dikonversi; API lain dan database tetap UTC. Nama pengemudi tidak disertakan. Teks yang berasal dari perangkat (`ID Perangkat`, `ID kejadian`) yang diawali `=`, `+`, `-`, `@` diberi awalan `'` agar tidak dijalankan sebagai rumus. Pengukuran dibaca penuh lalu dialirkan per baris; untuk pengiriman sangat besar pertimbangkan batas waktu proxy.
+Zona waktu tampilan diatur oleh `REPORT_TIMEZONE` (bawaan `Asia/Jakarta`, tertulis WIB di judul kolom). Hanya berkas ini yang dikonversi; API lain dan database tetap UTC. Nama pengemudi tidak disertakan. Teks yang berasal dari perangkat (`ID Perangkat`, `ID kejadian`) yang diawali `=`, `+`, `-`, `@` diberi awalan `'` agar tidak dijalankan sebagai rumus. Pengukuran dibaca dan dialirkan per potongan 2.000 baris sehingga memori tidak tumbuh bersama data (sekitar 1,2 detik untuk 40.000 baris). Unduhan bukan snapshot tunggal: pengukuran yang tiba selama unduhan bisa ikut atau tidak. Untuk pengiriman sangat besar pertimbangkan batas waktu proxy.
 
 Pemisah kolom adalah koma. Excel dengan pengaturan regional Indonesia kadang membuka berkas bertitik-koma saja; bila semua isi masuk satu kolom, pakai Data, From Text/CSV, lalu pilih pemisah koma, atau buka lewat Google Sheets.
 

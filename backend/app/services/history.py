@@ -113,6 +113,32 @@ def list_measurements(session: Session, shipment_id: str, *, start: datetime | N
     return items, (encode_cursor(last) if more and last is not None else None)
 
 
+def iter_measurement_chunks(session: Session, shipment_id: str, chunk_size: int = 2000):
+    """Hasilkan seluruh pengukuran satu pengiriman, urut `measured_at` lalu `id`, per potongan.
+
+    Memori dan ukuran daftar `IN` dibatasi `chunk_size`, tidak tumbuh bersama data. Transaksi diakhiri
+    sebelum tiap potongan diserahkan, sehingga koneksi tidak ditahan selama pembaca (mungkin lambat)
+    mengambilnya. Konsekuensinya bukan snapshot tunggal: pengukuran yang tiba selama penelusuran bisa
+    ikut atau tidak, sama seperti paginasi kursor di `list_measurements`.
+    """
+    after = None
+    while True:
+        conds = [Measurement.shipment_id == shipment_id]
+        if after is not None:
+            conds.append(tuple_(Measurement.measured_at, Measurement.id) > tuple_(*after))
+        rows = list(session.scalars(select(Measurement).where(*conds)
+                                    .order_by(Measurement.measured_at, Measurement.id).limit(chunk_size)))
+        if not rows:
+            return
+        items = _attach_results(session, rows)
+        after = (rows[-1].measured_at, rows[-1].id)
+        full = len(rows) == chunk_size
+        session.rollback()          # lepaskan koneksi sebelum yield (baca saja, tidak ada yang hilang)
+        yield items
+        if not full:
+            return
+
+
 def traceability(session: Session, shipment_id: str) -> dict:
     """Riwayat lengkap satu pengiriman, juga setelah `SELESAI`."""
     shipment = require_shipment(session, shipment_id)

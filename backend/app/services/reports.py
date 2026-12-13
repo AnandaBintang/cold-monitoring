@@ -7,7 +7,7 @@ dan status berupa kata. Penyimpanan dan API tetap UTC; hanya berkas ini yang dik
 import csv
 import io
 from datetime import datetime
-from typing import Iterator
+from typing import Callable, Iterator
 from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
@@ -82,21 +82,32 @@ def _row(shipment_id: str, m: dict) -> list[str]:
     ]
 
 
-def shipment_csv(session: Session, shipment_id: str) -> Iterator[str]:
-    """Hasilkan CSV per baris, urut waktu ukur. Potongan pertama memuat BOM dan judul kolom."""
-    data = history.traceability(session, shipment_id)   # lempar ShipmentNotFound bila tidak ada
-    sid = data["shipment"].shipment_id
-    buf = io.StringIO()
-    writer = csv.writer(buf, lineterminator="\r\n")
+# Jumlah baris per potongan. Satu potongan = satu kali baca database dan satu string yang dikirim.
+# Mengirim per baris terbukti jauh lebih lambat (tiap potongan menyeberang ke thread pool).
+CHUNK_SIZE = 2000
 
-    def flush() -> str:
-        text = buf.getvalue()
-        buf.seek(0)
-        buf.truncate()
-        return text
 
-    writer.writerow(columns())
-    yield BOM + flush()
-    for m in data["measurements"]:
-        writer.writerow(_row(sid, m))
-        yield flush()
+def shipment_csv(session_factory: Callable[[], Session], shipment_id: str) -> Iterator[str]:
+    """Hasilkan CSV per potongan baris, urut waktu ukur. Potongan pertama memuat BOM dan judul kolom.
+
+    Menerima pabrik sesi, bukan sesi: respons mengalir setelah handler selesai dan sesi permintaan
+    sudah ditutup, jadi aliran memakai sesi sendiri. Pengiriman yang tidak ada melempar
+    `ShipmentNotFound` saat potongan pertama diminta, sebelum respons dimulai.
+    """
+    with session_factory() as session:
+        sid = history.require_shipment(session, shipment_id).shipment_id
+        session.rollback()          # jangan menahan koneksi selama pembaca menerima potongan pertama
+        buf = io.StringIO()
+        writer = csv.writer(buf, lineterminator="\r\n")
+
+        def flush() -> str:
+            text = buf.getvalue()
+            buf.seek(0)
+            buf.truncate()
+            return text
+
+        writer.writerow(columns())
+        yield BOM + flush()
+        for items in history.iter_measurement_chunks(session, sid, CHUNK_SIZE):
+            writer.writerows(_row(sid, m) for m in items)
+            yield flush()

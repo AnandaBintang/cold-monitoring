@@ -236,7 +236,7 @@ Bila `docs/openapi.json` berubah, bangkitkan ulang tipe dengan `npm run gen:api`
 - Token login tidak punya *logout* di sisi server dan tidak bisa di-*refresh*; setelah kedaluwarsa pengguna login ulang.
 - Uji beban baru dijalankan di satu laptop (klien dan server serumah), belum di server tujuan; belum ada uji dengan perangkat nyata. Panduan deployment belum dicoba di server Linux sungguhan.
 - Dashboard belum punya tes end-to-end otomatis.
-- Unduhan CSV butuh sekitar 5 detik untuk 41.500 baris dan membaca seluruh data ke memori; lihat `docs/LOAD_TEST.md`.
+- Endpoint traceability masih mengembalikan seluruh pengukuran sekaligus (15 MB untuk 40.000 baris); lihat `docs/LOAD_TEST.md`.
 - Beberapa keputusan masih terbuka di `docs/DECISIONS.md`, antara lain D-14 (angka batas suhu per komoditas), D-16 dan D-17 (kalkulator), dan D-21. Keputusan A-17 sampai A-26 dipilih satu orang dan menunggu konfirmasi tim (`docs/LEMBAR_KEPUTUSAN.md`).
 
 ## Lisensi dan kepemilikan

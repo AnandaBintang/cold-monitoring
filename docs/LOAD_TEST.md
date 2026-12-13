@@ -56,7 +56,7 @@ Alat: `backend/tools/readbench.py`. Database diisi 483.200 pengukuran lewat `too
 | `GET .../measurements?limit=500`, halaman ke-81 | 0,014 | 0,036 | kursor keyset: halaman dalam tidak melambat |
 | `GET .../anomalies?limit=500` | 0,128 | 0,225 | |
 | `GET .../traceability` | 1,825 | 2,202 | seluruh data: 17,2 MB, 41.500 pengukuran |
-| `GET .../report` (CSV) | **5,214** | 5,270 | seluruh data: 6,7 MB, 41.500 baris |
+| `GET .../report` (CSV) | 5,214 (sebelum perbaikan; sesudahnya sekitar 1,2 dtk, lihat di bawah) | 5,270 | seluruh data: 6,7 MB, 41.500 baris |
 
 Riwayat berhalaman cepat dan tidak melambat di halaman dalam. Tiga hal menonjol:
 
@@ -69,7 +69,14 @@ Riwayat berhalaman cepat dan tidak melambat di halaman dalam. Tiga hal menonjol:
    | Sesudah, kasus realistis: anomali jarang (494, sekitar 0,1%) | 0,014 dtk | 0,003 dtk |
 
    Data sintetis alat uji kebetulan berlabel hampir semua Anomali, jadi baris tengah adalah kasus terburuk bagi indeks parsial; baris terakhir diperoleh dengan mengubah label sebagian besar hasil menjadi Normal di database uji. Waktunya kini mengikuti jumlah anomali, bukan jumlah pengukuran. Semantik "hanya hasil terbaru per pengukuran yang dihitung" dijaga tes `test_summary_anomaly_count_uses_only_the_latest_result_per_measurement`.
-2. **Unduhan CSV 5 detik untuk 41.500 baris.** Tidak melampaui batas proxy 120 detik di `deploy/nginx.conf`, tetapi pengiriman yang jauh lebih besar akan lama, dan seluruh data dibaca ke memori dulu. Pengguna awam akan menunggu tanpa indikator.
+2. **Unduhan CSV lambat, lalu diperbaiki.** Pengukuran awal: 5,2 detik untuk 41.500 baris. Profil menunjukkan penyebab utamanya bukan pembacaan data (di dalam proses hanya 1,0 detik untuk 40.000 baris) melainkan respons yang dialirkan **satu potongan kecil per baris**, tiap potongan menyeberang ke thread pool. Perbaikan: seluruh pengukuran dibaca per potongan 2.000 baris (kursor keyset, koneksi dilepas di antara potongan) dan dikirim sebagai satu string per potongan. Diukur pada database tersendiri berisi satu pengiriman dengan 40.000 pengukuran, lewat HTTP, 4 ulangan:
+
+   | | Sebelum | Sesudah |
+   |---|---|---|
+   | Waktu unduh (median) | 4,80 dtk | 1,23 dtk |
+   | Puncak memori Python saat membaca | 105,7 MB (memuat semua baris; ukuran pola lama via `traceability`) | 10,5 MB, tidak ikut tumbuh bersama data |
+
+   Isi CSV tidak berubah, dan tes membuktikan potongan berukuran 1 sampai 12 menghasilkan berkas identik dengan potongan besar, termasuk pengukuran berwaktu ukur sama tepat di batas potongan. Catatan: unduhan bukan snapshot tunggal; pengukuran yang tiba selama unduhan berlangsung bisa ikut atau tidak, sama seperti paginasi kursor. Angka "Sebelum" di tabel di atas (5,2 dtk pada 41.500 baris) berasal dari database lain; perbandingan sebelum dan sesudah di sini memakai data yang sama.
 3. **Traceability mengembalikan seluruh pengukuran** (17 MB untuk 41.500 baris). Cukup untuk saat ini, tetapi bukan untuk pengiriman dengan ratusan ribu baris.
 
 Tidak diukur: banyak pengguna membaca bersamaan, serta pengiriman yang sudah selesai (tidak ikut dashboard).

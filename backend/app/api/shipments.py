@@ -6,7 +6,7 @@ from pydantic import AwareDatetime
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_role
-from app.db import get_session
+from app.db import SessionLocal, get_session
 from app.models import Shipment, User
 from app.schemas.history import MeasurementPage, Traceability
 from app.schemas.shipments import (
@@ -139,10 +139,9 @@ def get_traceability(shipment_id: str, user: Reader, session: Db):
 
 
 @router.get("/{shipment_id}/report")
-def download_report(shipment_id: str, user: Reader, session: Db,
-                    format: Literal["csv"] = "csv"):
+def download_report(shipment_id: str, user: Reader, format: Literal["csv"] = "csv"):
     try:
-        rows = reports.shipment_csv(session, shipment_id)
+        rows = reports.shipment_csv(SessionLocal, shipment_id)
         first = next(rows)          # memicu 404 sebelum respons mulai dikirim
     except shipments.ShipmentNotFound as e:
         raise _detail_errors(e)
