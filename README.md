@@ -90,6 +90,8 @@ Hasil di database: 248 baris pengukuran, 4 catatan sinkronisasi, dan 1 `analysis
 
 Opsi lain: `--count`, `--batch`, `--seed`, `--url` (lihat `--help`).
 
+Skenario demo end to end (offline, data terlambat, pemrosesan ulang, dashboard, kalkulator es): [docs/DEMO.md](docs/DEMO.md).
+
 ## Contoh request manual
 
 ```bash
