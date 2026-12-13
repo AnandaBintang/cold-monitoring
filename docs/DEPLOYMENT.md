@@ -193,4 +193,4 @@ Ambil cadangan dulu bila ada revisi migrasi baru. Bangun dan salin ulang `fronte
 
 Diuji nyata (di macOS dengan PostgreSQL 16 di Docker): `deploy/backup.sh` membuat dump berizin 600, dump bisa dipulihkan penuh ke database baru, jalur gagal keluar dengan kode 1 tanpa meninggalkan berkas setengah jadi, retensi menghapus berkas lama, dan `deploy/nginx.conf` lolos `nginx -t` dengan sertifikat uji. `tools.create_admin` diuji otomatis.
 
-**Belum diuji**: berkas systemd dan seluruh urutan langkah di server Linux sungguhan, penerbitan sertifikat Let's Encrypt, dan kinerja di bawah beban (T-70). Jalankan bagian 12 pada server pertama dan perbaiki dokumen ini bila ada langkah yang meleset.
+**Belum diuji**: berkas systemd dan seluruh urutan langkah di server Linux sungguhan, penerbitan sertifikat Let's Encrypt, dan kinerja di server tujuan. Uji beban di satu laptop ada di `docs/LOAD_TEST.md`; ulangi di server nyata dengan nginx di depan API. Jalankan bagian 12 pada server pertama dan perbaiki dokumen ini bila ada langkah yang meleset.
