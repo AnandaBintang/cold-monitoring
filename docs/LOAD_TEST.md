@@ -1,4 +1,4 @@
-# Uji beban penerimaan data (T-70)
+# Uji beban: penerimaan dan pembacaan data (T-70)
 
 Mengukur NFR-01 (permintaan hingga 100 item), NFR-03 (beberapa perangkat aktif bersamaan), dan jeda deteksi (NFR-04). Alat: `backend/tools/loadtest.py`. Dokumen ini hanya memuat angka yang benar-benar terukur, dan tidak menilai lulus atau gagal karena SRS tidak menyebut ambang angka (hanya "waktu wajar").
 
@@ -43,13 +43,36 @@ Jeda deteksi: setelah beban berhenti, semua pengukuran sudah punya hasil dalam 1
 
 Pada jalan pertama, sekitar 9 persen permintaan menerima 503 (termasuk pada satu perangkat), dengan galat PostgreSQL `no unique or exclusion constraint matching the ON CONFLICT specification` di langkah antrean job. Penyebab: predikat indeks parsial dikirim sebagai parameter terikat; setelah beberapa eksekusi psycopg memakai rencana generik yang tidak bisa mencocokkannya. Batch di-rollback sebelum acknowledgment sehingga tidak ada data hilang dan perangkat cukup mengirim ulang, tetapi ini mengganggu. Diperbaiki di commit `fix(ingest)` dan dijaga tes regresi `test_many_consecutive_batches_on_pooled_connections_never_fail`. Semua angka di atas berasal dari jalan setelah perbaikan.
 
+## Kecepatan baca pada data besar
+
+Alat: `backend/tools/readbench.py`. Database diisi 483.200 pengukuran lewat `tools.loadtest` (10 perangkat, 100 detik, semua punya hasil deteksi), tersebar di 10 pengiriman aktif; pengiriman contoh berisi 41.500 pengukuran. Lingkungan sama dengan di atas, satu klien, tiap baris diulang 5 kali (traceability dan CSV 2 kali).
+
+| Endpoint | Median (dtk) | Maks (dtk) | Catatan |
+|---|---|---|---|
+| `GET /shipments` | 0,003 | 0,005 | 10 pengiriman |
+| `GET /dashboard/summary` | **0,923** | **2,283** | 10 pengiriman aktif; halaman ini dimuat ulang tiap 30 detik |
+| `GET .../measurements?limit=100` | 0,009 | 0,016 | |
+| `GET .../measurements?limit=500` | 0,016 | 0,018 | |
+| `GET .../measurements?limit=500`, halaman ke-81 | 0,014 | 0,036 | kursor keyset: halaman dalam tidak melambat |
+| `GET .../anomalies?limit=500` | 0,128 | 0,225 | |
+| `GET .../traceability` | 1,825 | 2,202 | seluruh data: 17,2 MB, 41.500 pengukuran |
+| `GET .../report` (CSV) | **5,214** | 5,270 | seluruh data: 6,7 MB, 41.500 baris |
+
+Riwayat berhalaman cepat dan tidak melambat di halaman dalam. Tiga hal menonjol:
+
+1. **Dashboard summary lambat dan akan makin lambat.** Diukur terpisah: sekitar 0,8 dari 0,9 detik adalah hitungan jumlah anomali, yang memindai hasil deteksi semua pengukuran pada pengiriman aktif (kerjanya sebanding dengan jumlah baris, bukan jumlah pengiriman). Mengambil pengukuran terkini hanya 0,02 detik. Pada 483 ribu baris masih terasa wajar, tetapi dengan data berbulan-bulan halaman utama akan melambat. Perbaikan yang masuk akal (belum dikerjakan): indeks parsial pada hasil berlabel `ANOMALI` agar hitungan tidak memindai semua baris, yang butuh migrasi baru.
+2. **Unduhan CSV 5 detik untuk 41.500 baris.** Tidak melampaui batas proxy 120 detik di `deploy/nginx.conf`, tetapi pengiriman yang jauh lebih besar akan lama, dan seluruh data dibaca ke memori dulu. Pengguna awam akan menunggu tanpa indikator.
+3. **Traceability mengembalikan seluruh pengukuran** (17 MB untuk 41.500 baris). Cukup untuk saat ini, tetapi bukan untuk pengiriman dengan ratusan ribu baris.
+
+Tidak diukur: banyak pengguna membaca bersamaan, serta pengiriman yang sudah selesai (tidak ikut dashboard).
+
 ## Batasan yang harus dibaca bersama angka
 
 - Klien dan server berbagi satu mesin, jadi angka ini menunjukkan perilaku aplikasi, bukan kapasitas server produksi, dan klien ikut memakai CPU.
 - PostgreSQL berjalan di mesin virtual Docker. Server Linux dengan disk dan konfigurasi lain akan berbeda.
 - Setiap skenario dijalankan sekali; tidak ada pengulangan, jadi variasi antar jalan belum diketahui.
 - Model deteksi adalah pohon keputusan kecil dari data sintetis. Model nyata yang lebih besar bisa lebih lambat dan mengubah jeda deteksi.
-- Beban hanya menulis. Kecepatan baca (dashboard, riwayat, CSV) pada ratusan ribu baris tidak diukur.
+- Pengukuran baca memakai satu klien; tidak ada pembacaan serentak.
 - Jalur nyata punya nginx dan TLS di depan API, yang menambah latensi; itu tidak ikut terukur.
 - Perangkat nyata mengirim jauh lebih jarang daripada skenario B. Skenario C lebih mendekati pemakaian wajar.
 
@@ -63,6 +86,7 @@ python -m tools.create_admin                      # sekali, di database baru
 python -m app.worker &                            # agar jeda deteksi terukur
 python -m tools.loadtest --devices 10 --duration 30 --wait-detection 300
 python -m tools.loadtest --devices 10 --duration 30 --interval 5 --wait-detection 120
+ADMIN_PASSWORD=... python -m tools.readbench      # uji baca, setelah database terisi
 ```
 
 Ulangi di server yang akan dipakai, dengan nginx di depan, dan catat spesifikasinya di tabel Lingkungan.

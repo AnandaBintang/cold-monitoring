@@ -162,7 +162,7 @@ backend/        API, worker, database, ML (Python); semua perintah Python dijala
   ml/             skrip pelatihan dan evaluasi offline
   migrations/     revisi Alembic
   tests/          tes otomatis, PostgreSQL asli
-  tools/          seed, simulator, demo, export_openapi, create_admin, loadtest
+  tools/          seed, simulator, demo, export_openapi, create_admin, loadtest, readbench
 deploy/         contoh systemd, nginx, dan skrip cadangan untuk server
 frontend/       dashboard web (Vite, React, TypeScript); bicara ke backend hanya lewat API
 docs/           PRD, arsitektur, API, keputusan, spesifikasi ML, kalkulator es, openapi.json
@@ -234,6 +234,7 @@ Bila `docs/openapi.json` berubah, bangkitkan ulang tipe dengan `npm run gen:api`
 - Token login tidak punya *logout* di sisi server dan tidak bisa di-*refresh*; setelah kedaluwarsa pengguna login ulang.
 - Uji beban baru dijalankan di satu laptop (klien dan server serumah), belum di server tujuan; belum ada uji dengan perangkat nyata. Panduan deployment belum dicoba di server Linux sungguhan.
 - Dashboard belum punya tes end-to-end otomatis.
+- Ringkasan dashboard melambat seiring data bertambah (0,9 detik pada 483 ribu baris, karena hitungan anomali) dan unduhan CSV butuh sekitar 5 detik untuk 41.500 baris; lihat `docs/LOAD_TEST.md`.
 - Beberapa keputusan masih terbuka di `docs/DECISIONS.md`, antara lain D-09 (nama pengemudi disembunyikan dari Manajer baru usulan).
 
 ## Lisensi dan kepemilikan
