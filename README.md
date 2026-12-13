@@ -40,9 +40,9 @@ PostgreSQL dipilih, bukan SQLite, karena idempotensi memakai `INSERT ... ON CONF
 ## Memulai
 
 ```bash
-# 1. Ambil kode dan buat lingkungan Python
+# 1. Ambil kode dan buat lingkungan Python (semua perintah backend dari folder backend/)
 git clone <url-repository> smart-cold-chain
-cd smart-cold-chain
+cd smart-cold-chain/backend
 python -m venv .venv
 source .venv/bin/activate            # Windows PowerShell: .venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
@@ -67,7 +67,7 @@ uvicorn app.main:app --reload
 #   Dokumentasi interaktif: http://localhost:8000/docs
 ```
 
-Catatan: aplikasi tidak membaca `.env` secara otomatis. Muat dengan `set -a; source .env; set +a` atau ekspor variabelnya seperti di atas.
+Catatan: aplikasi tidak membaca `.env` secara otomatis (berkasnya `backend/.env`). Muat dengan `set -a; source .env; set +a` atau ekspor variabelnya seperti di atas.
 
 ## Simulasi perangkat offline
 
@@ -111,15 +111,17 @@ Respons berisi `accepted`, `duplicates`, dan `rejected` per item. `measured_at` 
 
 ## Spesifikasi OpenAPI untuk front-end
 
-`docs/openapi.json` adalah spesifikasi mesin-terbaca yang bisa dipakai pembangkit klien. Setelah mengubah endpoint atau skema, buat ulang dengan:
+`docs/openapi.json` (di akar repository) adalah spesifikasi mesin-terbaca yang bisa dipakai pembangkit klien. Setelah mengubah endpoint atau skema, buat ulang dari folder `backend/`:
 
 ```bash
 python -m tools.export_openapi
 ```
 
-Tes `tests/test_api_docs.py` gagal bila berkas itu atau indeks endpoint di `docs/API.md` tidak sinkron dengan kode.
+Tes `backend/tests/test_api_docs.py` gagal bila berkas itu atau indeks endpoint di `docs/API.md` tidak sinkron dengan kode.
 
 ## Pengujian
+
+Dari folder `backend/`:
 
 ```bash
 pytest
@@ -146,16 +148,18 @@ Jangan memasukkan rahasia ke Git. Nilai pada `.env.example` hanya untuk pengemba
 ## Struktur folder
 
 ```
-app/            API, service, model, keamanan
-  api/            router tipis
-  services/       logika bisnis dan batas transaksi
-  schemas/        model request/response (akan ditambahkan)
-  ml/             fitur dan pemuat model untuk inferensi (akan ditambahkan)
-ml/             skrip pelatihan dan evaluasi offline (akan ditambahkan)
-migrations/     revisi Alembic
-tests/          tes otomatis, PostgreSQL asli
-tools/          seed.py, simulator.py
-docs/           PRD, arsitektur, API, keputusan, spesifikasi ML, kalkulator es
+backend/        API, worker, database, ML (Python); semua perintah Python dijalankan dari sini
+  app/            API, service, model, keamanan
+    api/            router tipis
+    services/       logika bisnis dan batas transaksi
+    schemas/        model request/response
+    ml/             fitur dan pemuat model untuk inferensi
+  ml/             skrip pelatihan dan evaluasi offline
+  migrations/     revisi Alembic
+  tests/          tes otomatis, PostgreSQL asli
+  tools/          seed, simulator, demo, export_openapi
+frontend/       dashboard web (Vite, React, TypeScript); bicara ke backend hanya lewat API
+docs/           PRD, arsitektur, API, keputusan, spesifikasi ML, kalkulator es, openapi.json
 ```
 
 Aturan lapisan dan arah dependensi: [AGENTS.md](AGENTS.md) bagian 3.
@@ -194,7 +198,7 @@ Aturan lapisan dan arah dependensi: [AGENTS.md](AGENTS.md) bagian 3.
 | Gejala | Penyebab umum | Tindakan |
 |---|---|---|
 | `connection refused` ke PostgreSQL | Container belum jalan | `docker compose up -d`, lalu `docker compose ps` |
-| `ModuleNotFoundError: app` saat `alembic` | Dijalankan dari luar akar repository | Jalankan dari folder yang berisi `alembic.ini` |
+| `ModuleNotFoundError: app` saat `alembic` | Dijalankan dari luar akar repository | Jalankan dari folder `backend/` (berisi `alembic.ini`) |
 | 401 pada simulator | Kredensial salah atau perangkat belum di-seed | Seed ulang dengan `--device` baru; kredensial lama tidak dapat ditampilkan lagi |
 | `Perangkat IOT-001 sudah ada` saat seed | Seed sudah pernah dijalankan | Pakai `--device` dan `--shipment` lain |
 | Tes gagal karena database tidak ada | Volume Postgres dibuat sebelum skrip init berjalan | Buat manual: `docker compose exec db psql -U coldchain -c "CREATE DATABASE coldchain_test"` |

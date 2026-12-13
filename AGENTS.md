@@ -40,7 +40,9 @@ Pola: **layered architecture** tiga lapis dengan service bergaya *transaction sc
 api  (router tipis)  ->  services  (logika bisnis, batas transaksi)  ->  models + db
 ```
 
-Arah dependensi hanya ke bawah. Aturan yang ditegakkan:
+Arah dependensi hanya ke bawah. Kode Python ada di `backend/`; kecuali disebut lain, path pada tabel di bawah dan di dokumen lain (`app/...`, `ml/...`, `tests/...`, `tools/...`, `migrations/...`) relatif terhadap `backend/`, dan perintah `pytest`, `alembic`, serta `python -m ...` dijalankan dari folder itu. `frontend/` berisi dashboard (lihat bagian 3a) dan `docs/` ada di akar.
+
+Aturan yang ditegakkan di backend:
 
 | Folder | Isi | Boleh mengimpor | Dilarang |
 |---|---|---|---|
@@ -64,6 +66,15 @@ Aturan tambahan:
 - **Fitur model didefinisikan sekali** di `app/ml/features.py`. Pelatihan dan inferensi memakai fungsi yang sama supaya tidak terjadi *train-serve skew*.
 - **Kalkulator es berdiri sendiri.** `services/ice_calculator.py` tidak menyentuh database dan tidak mengimpor model sensor.
 - **Tidak ada dependency baru** tanpa alasan tertulis di `docs/DECISIONS.md`. Pustaka standar dan stack yang ada didahulukan.
+
+## 3a. Frontend
+
+`frontend/` adalah aplikasi Vite, React, dan TypeScript yang terpisah dari `backend/`:
+- Tidak mengimpor kode Python dan tidak membaca database. Satu-satunya kontrak adalah API (`docs/API.md`, `docs/openapi.json`). Perubahan kontrak memperbarui kedua sisi pada commit yang sama.
+- Tipe API dibangkitkan dari `docs/openapi.json`; jangan menulis ulang tipe tangan yang menduplikasi kontrak.
+- Label waktu selalu "diukur pada" (`measured_at`) dan "diterima server pada" (`received_at`). Label deteksi `Normal` dan `Anomali` ditampilkan sebagai teks, bukan hanya warna (NFR-13). Bahasa antarmuka Indonesia (NFR-14).
+- Tidak ada rahasia di kode atau di Git; alamat API lewat variabel lingkungan Vite.
+- Dilarang di UI sama seperti produk (bagian 2): tanpa estimasi masa simpan, tanpa tiga kelas status, tanpa chatbot.
 
 ## 4. Aturan data (inti sistem)
 

@@ -4,7 +4,15 @@ __pycache__/
 .pytest_cache/
 .venv/
 *.egg-info/
-ml/models/*.joblib
-ml/datasets/*.csv
-ml/models/*.json
-ml/reports/
+.DS_Store
+
+# backend
+backend/ml/models/*.joblib
+backend/ml/models/*.json
+backend/ml/datasets/*.csv
+backend/ml/reports/
+
+# frontend
+node_modules/
+dist/
+*.tsbuildinfo

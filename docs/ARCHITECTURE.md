@@ -30,47 +30,49 @@ Layered architecture tiga lapis, service bergaya *transaction script*. Aturan im
 ```
 smart-cold-chain/
   AGENTS.md  CLAUDE.md  README.md  TASKS.md
-  docs/                    PRD, ARCHITECTURE, API, DECISIONS, ML_SPEC, ICE_CALCULATOR
-  app/
-    main.py                [ada] aplikasi FastAPI, router di /api/v1
-    config.py              [ada] baca environment
-    db.py                  [ada] engine, SessionLocal, get_session
-    security.py            [ada] hash kredensial perangkat, hash kata sandi
-    models.py              [ada] 10 tabel (9 tabel SDD + `user_sessions`)
-    worker.py              [ada] titik masuk worker deteksi (`--once` untuk sekali jalan)
-    schemas/               [ada: auth] Pydantic request/response per modul
-    api/
-      deps.py              [ada]    get_current_user, require_role
-      measurements.py      [ada]    M4
-      auth.py              [ada]    M1
-      users.py             [ada]    M2
-      shipments.py         [ada]    M3, M6, M7 (riwayat, anomali, traceability)
-      devices.py           [ada]    M3
-      dashboard.py         [ada]    M6
-      ice_calculations.py  [ada]    M9
-    services/
-      validation.py        [ada]    validasi item pengukuran
-      ingestion.py         [ada]    M4: receive_batch
-      auth.py              [ada]    M1: login, get_user_by_token
-      users.py             [ada]    M2
-      shipments.py         [ada]    M3 (M7 menyusul)
-      devices.py           [ada]    M3
-      detection.py         [ada]    M5: drain, process_next, recover_stale_jobs
-      dashboard.py         [ada]    M6: ringkasan pengiriman aktif
-      history.py           [ada]    M6/M7: riwayat, anomali, traceability (hanya baca)
-      reports.py           [ada]    M7: laporan CSV
-      audit.py             [ada]    M8: audit.record, dipakai ingestion, auth, users
-      ice_calculator.py    [ada]    M9, tanpa DB
-    ml/
-      features.py          [ada]    build_features, satu-satunya definisi fitur (konteks 2 pendahulu untuk trend_3)
-      model.py             [ada]    DetectionModel.load/predict, versi dari metadata .json
-  ml/                      skrip offline
-    train.py  evaluate.py  synthetic.py  data.py  [ada]
-    datasets/              (tidak masuk Git bila besar)
-    models/                artefak .joblib dengan nomor versi
-  migrations/              [ada] Alembic, revisi 0001
-  tests/                   [ada] conftest, test_ingest
-  tools/                   [ada] seed, simulator
+  docs/                    PRD, ARCHITECTURE, API, DECISIONS, ML_SPEC, ICE_CALCULATOR, DEMO, openapi.json
+  backend/                 Python: API, worker, database, ML (perintah dijalankan dari sini)
+    app/
+      main.py                [ada] aplikasi FastAPI, router di /api/v1
+      config.py              [ada] baca environment
+      db.py                  [ada] engine, SessionLocal, get_session
+      security.py            [ada] hash kredensial perangkat, hash kata sandi
+      models.py              [ada] 10 tabel (9 tabel SDD + `user_sessions`)
+      worker.py              [ada] titik masuk worker deteksi (`--once` untuk sekali jalan)
+      schemas/               [ada: auth] Pydantic request/response per modul
+      api/
+        deps.py              [ada]    get_current_user, require_role
+        measurements.py      [ada]    M4
+        auth.py              [ada]    M1
+        users.py             [ada]    M2
+        shipments.py         [ada]    M3, M6, M7 (riwayat, anomali, traceability)
+        devices.py           [ada]    M3
+        dashboard.py         [ada]    M6
+        ice_calculations.py  [ada]    M9
+      services/
+        validation.py        [ada]    validasi item pengukuran
+        ingestion.py         [ada]    M4: receive_batch
+        auth.py              [ada]    M1: login, get_user_by_token
+        users.py             [ada]    M2
+        shipments.py         [ada]    M3 (M7 menyusul)
+        devices.py           [ada]    M3
+        detection.py         [ada]    M5: drain, process_next, recover_stale_jobs
+        dashboard.py         [ada]    M6: ringkasan pengiriman aktif
+        history.py           [ada]    M6/M7: riwayat, anomali, traceability (hanya baca)
+        reports.py           [ada]    M7: laporan CSV
+        audit.py             [ada]    M8: audit.record, dipakai ingestion, auth, users
+        ice_calculator.py    [ada]    M9, tanpa DB
+      ml/
+        features.py          [ada]    build_features, satu-satunya definisi fitur (konteks 2 pendahulu untuk trend_3)
+        model.py             [ada]    DetectionModel.load/predict, versi dari metadata .json
+    ml/                      skrip offline
+      train.py  evaluate.py  synthetic.py  data.py  [ada]
+      datasets/              (tidak masuk Git bila besar)
+      models/                artefak .joblib dengan nomor versi
+    migrations/              [ada] Alembic, revisi 0001
+    tests/                   [ada] conftest, test_ingest
+    tools/                   [ada] seed, simulator
+  frontend/                dashboard web (Vite, React, TypeScript); hanya bicara lewat API
 ```
 
 Satu modul SDD, satu berkas di tiap lapis. Bila modul belum punya lapis tertentu (misalnya M9 tanpa tabel), lapis itu dilewati.

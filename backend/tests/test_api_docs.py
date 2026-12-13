@@ -5,7 +5,7 @@ from pathlib import Path
 from app.main import app
 from tools.export_openapi import render
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent    # akar repository (docs/ ada di sini)
 PREFIX = "/api/v1"
 
 
@@ -15,7 +15,7 @@ def _norm(path: str) -> str:
 
 def test_committed_openapi_matches_the_app():
     committed = (ROOT / "docs" / "openapi.json").read_text()
-    assert committed == render(), "Jalankan: python -m tools.export_openapi"
+    assert committed == render(), "Jalankan: python -m tools.export_openapi (dari backend/)"
 
 
 def test_api_md_index_lists_exactly_the_openapi_endpoints():

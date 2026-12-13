@@ -1,6 +1,6 @@
-"""Tulis spesifikasi OpenAPI ke docs/openapi.json (urutan kunci tetap, agar diff rapi).
+"""Tulis spesifikasi OpenAPI ke ../docs/openapi.json (urutan kunci tetap, agar diff rapi).
 
-Pemakaian: python -m tools.export_openapi [--out docs/openapi.json] [--check]
+Pemakaian: python -m tools.export_openapi [--out ../docs/openapi.json] [--check]
 `--check` tidak menulis; keluar dengan kode 1 bila berkas berbeda dari aplikasi saat ini.
 """
 import argparse
@@ -17,7 +17,7 @@ def render() -> str:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--out", default="docs/openapi.json")
+    ap.add_argument("--out", default="../docs/openapi.json")
     ap.add_argument("--check", action="store_true")
     args = ap.parse_args()
     text, path = render(), Path(args.out)

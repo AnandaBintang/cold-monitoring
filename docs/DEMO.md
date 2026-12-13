@@ -6,7 +6,7 @@ Skenario ini memperagakan hal yang membedakan sistem ini dari pencatat suhu bias
 
 ## Persiapan (sekali)
 
-Dengan lingkungan Python dan PostgreSQL seperti di README:
+Dengan lingkungan Python dan PostgreSQL seperti di README. Semua perintah di halaman ini dijalankan dari folder `backend/`.
 
 ```bash
 export DATABASE_URL=postgresql+psycopg://coldchain:coldchain@localhost:5432/coldchain

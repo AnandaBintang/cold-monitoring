@@ -239,7 +239,7 @@ Request: `{"device_id": "IOT-001", "attached_at": "<ISO 8601 dengan zona waktu, 
 
 ## 3. Indeks endpoint **[ada]**
 
-Spesifikasi mesin-terbaca ada di `docs/openapi.json` (dibuat dengan `python -m tools.export_openapi`, tes memastikan berkas ini sinkron dengan kode). Tabel berikut harus memuat setiap endpoint di OpenAPI; tes memeriksanya.
+Spesifikasi mesin-terbaca ada di `docs/openapi.json` (dibuat dari folder `backend/` dengan `python -m tools.export_openapi`, tes memastikan berkas ini sinkron dengan kode). Tabel berikut harus memuat setiap endpoint di OpenAPI; tes memeriksanya.
 
 | Metode | Jalur | Akses | Bagian |
 |---|---|---|---|
