@@ -176,3 +176,13 @@ def test_failed_transaction_returns_503_and_stores_nothing(post, monkeypatch):
     assert count(Measurement) == 0 and count(SyncLog) == 0
     monkeypatch.undo()
     assert post([item(1), item(2)]).json()["accepted"] == ["EVT-0001", "EVT-0002"]
+
+
+def test_many_consecutive_batches_on_pooled_connections_never_fail(post):
+    """Regresi: setelah beberapa eksekusi, psycopg menyiapkan statement di server dan memakai rencana
+    generik. Predikat indeks parsial yang dikirim sebagai parameter terikat tidak lagi cocok, dan upsert
+    job gagal dengan 503 pada sebagian permintaan. Ditemukan lewat uji beban (T-70)."""
+    for n in range(1, 21):
+        r = post([item(n, 120 - n)])
+        assert r.status_code == 200, "permintaan ke-%d gagal: %s" % (n, r.text)
+    assert count(Measurement) == 20 and count(AnalysisJob) == 1

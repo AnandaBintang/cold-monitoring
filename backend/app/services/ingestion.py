@@ -8,7 +8,7 @@ import logging
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -54,7 +54,9 @@ def _enqueue_job(session: Session, device_id: str, shipment_id: str, from_measur
         from_measured_at=from_measured_at, status="PENDING")
     stmt = stmt.on_conflict_do_update(
         index_elements=[AnalysisJob.device_id, AnalysisJob.shipment_id],
-        index_where=AnalysisJob.status == "PENDING",
+        # Literal, bukan parameter terikat: predikat harus cocok persis dengan indeks parsial, dan
+        # rencana generik psycopg tidak bisa mencocokkan parameter (503 sporadis di bawah beban).
+        index_where=text("status = 'PENDING'"),
         set_={"from_measured_at": func.least(AnalysisJob.from_measured_at, stmt.excluded.from_measured_at)},
     )
     session.execute(stmt)
