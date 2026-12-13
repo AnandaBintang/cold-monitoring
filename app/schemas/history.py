@@ -17,6 +17,8 @@ class MeasurementOut(BaseModel):
     humidity: float | None
     vibration: float | None
     light_lux: float | None
+    latitude: float | None        # keduanya terisi atau keduanya null (FR-37)
+    longitude: float | None
     detection: DetectionOut
 
 

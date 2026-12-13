@@ -536,6 +536,17 @@
             ],
             "title": "Humidity"
           },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
           "light_lux": {
             "anyOf": [
               {
@@ -546,6 +557,17 @@
               }
             ],
             "title": "Light Lux"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
           },
           "measured_at": {
             "format": "date-time",
@@ -593,6 +615,8 @@
           "humidity",
           "vibration",
           "light_lux",
+          "latitude",
+          "longitude",
           "detection"
         ],
         "title": "MeasurementOut",

@@ -91,6 +91,7 @@ Query: `from`, `to` (ISO 8601 **dengan zona waktu**, keduanya inklusif terhadap 
       "measured_at": "2026-12-06T08:00:00Z", "received_at": "2026-12-06T09:30:10Z",
       "delay_seconds": 5410.0, "time_flag": "NORMAL",
       "temperature": -18.5, "humidity": 75.4, "vibration": null, "light_lux": null,
+      "latitude": -6.2088, "longitude": 106.8456,
       "detection": {"label": "Normal", "model_version": "synthetic-v1", "analyzed_at": "2026-12-06T09:30:20Z"}
     }
   ],
@@ -100,7 +101,7 @@ Query: `from`, `to` (ISO 8601 **dengan zona waktu**, keduanya inklusif terhadap 
 
 - Urutan `measured_at` menaik, lalu `id`; data terlambat muncul di posisi kronologis, bukan di akhir. `measured_at` dan `received_at` selalu dikirim terpisah, `delay_seconds` = selisihnya.
 - Paginasi keyset: kirim `next_cursor` apa adanya sebagai `cursor`; `null` berarti halaman terakhir. Cursor buram dan hanya berlaku untuk urutan ini; cursor rusak memberi 422. Pengukuran yang tiba saat Anda menelusuri halaman ikut muncul bila posisinya di depan kursor.
-- `detection` selalu ada; isinya `null` bila belum dianalisis (lihat 2e). Koordinat belum disertakan (T-44).
+- `detection` selalu ada; isinya `null` bila belum dianalisis (lihat 2e). `latitude` dan `longitude` hanya terisi bila perangkat mengirim keduanya dan nilainya dalam rentang (-90 sampai 90, -180 sampai 180); selain itu keduanya `null`, jadi peta tidak menggambar titik palsu. Format koordinat dari perangkat masih menunggu D-22; kolom bersifat opsional.
 - Kueri memakai indeks `(shipment_id, measured_at)`; uji memeriksa rencana kueri.
 
 ### GET /shipments/{id}/anomalies (semua peran login)

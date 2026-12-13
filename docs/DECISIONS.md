@@ -22,6 +22,8 @@ Nomor D-01 sampai D-18 mengikuti SDD v1.1 tabel 34 supaya bisa dirujuk silang.
 | A-12 | Fitur awal model: `temperature`, `delta`, `delta_per_minute`, `gap_minutes`, `has_prev`, `trend_3`. Batas komoditas tidak dipakai. Daftar final tetap mengikuti D-14 | Fitur hanya dari deret suhu, tidak bergantung pada batas yang belum disepakati dan tidak membocorkan label berbasis ambang. Rekomendasi pengembang | 2026-12 |
 | A-13 | Pipeline pelatihan diuji dengan dataset sintetis berlabel episode kejadian; metrik dari data sintetis tidak boleh diklaim sebagai kinerja model | Label nyata belum ada (D-20 tetap terbuka). Lihat `ml/README.md` | 2026-12 |
 | A-14 | Dependency baru: `scikit-learn` (membawa `numpy`, `scipy`, `joblib`) | Decision Tree dan penyimpanan artefak model (`joblib`) disyaratkan SRS dan ML_SPEC; tidak ada alternatif pustaka standar | 2026-12 |
+| A-15 | Koordinat pada respons hanya bila `latitude` dan `longitude` lengkap dan dalam rentang; selain itu keduanya `null` (T-44). Sumber dan format GPS dari perangkat tetap D-22 | Peta tidak boleh menggambar titik dari data setengah atau di luar rentang. Rekomendasi pengembang | 2026-12 |
+| A-16 | Format unduhan laporan: CSV (menutup D-11) | Paling sederhana, terbuka di Excel dan Google Sheets, tanpa dependency baru. Rekomendasi pengembang, perlu konfirmasi tim | 2026-12 |
 
 ## B. Terbuka (butuh konfirmasi tim)
 
@@ -33,7 +35,6 @@ Nomor D-01 sampai D-18 mengikuti SDD v1.1 tabel 34 supaya bisa dirujuk silang.
 | D-08 | Data terlambat untuk pengiriman `SELESAI` | Diterima bila `measured_at` dalam masa pemasangan | Validasi M4 | Tim |
 | D-09 | Nama pengemudi bagi `MANAJER` | Disembunyikan | Tampilan, UU PDP | Tim |
 | D-10 | Lama penyimpanan data dan log audit | Belum ditetapkan | Kebijakan retensi | Tim |
-| D-11 | Format unduhan laporan | Ditentukan kemudian (CSV paling sederhana) | M7 | Tim |
 | D-13 | Mekanisme worker | Polling `analysis_jobs`, satu worker | Penguncian bila worker bertambah | Tim |
 | D-14 | Standar suhu tiap komoditas dan fitur final model | Fitur awal pada A-12; batas per pengiriman disimpan di `shipments` dan belum dipakai model | Pelatihan dan label | Tim, tim Teknik Logistik |
 | D-15 | Angka mockup kalkulator (13,1 kg) berbeda dari hasil rumus (15,49 kg) untuk kasus yang sama | Memakai hasil rumus | Contoh antarmuka dan uji penerimaan | Tim Teknik Logistik |
@@ -45,7 +46,7 @@ Nomor D-01 sampai D-18 mengikuti SDD v1.1 tabel 34 supaya bisa dirujuk silang.
 | D-21 | Frekuensi pembacaan sensor dan kapasitas buffer lokal | Belum ada | Ukuran batch, batas 100 item | Tim perangkat keras |
 | D-22 | Sumber data GPS dan format koordinat | Belum ada; kolom `latitude` dan `longitude` opsional | Peta FR-37 | Tim perangkat keras |
 
-D-04 (jenis token) ditutup oleh A-10. D-07 ditutup oleh A-11.
+D-04 (jenis token) ditutup oleh A-10. D-07 ditutup oleh A-11. D-11 ditutup oleh A-16.
 
 D-12 pada SDD (halaman Administrasi dan Kalkulator Es ditambahkan ke SDD dan SRS) sudah selesai dan tidak dicantumkan.
 

@@ -112,3 +112,19 @@ def test_first_page_uses_shipment_measured_index(post):
             "ORDER BY measured_at, id LIMIT 101")))
         s.rollback()
     assert "ix_measurements_shipment_measured" in plan
+
+
+def test_coordinates_returned_only_when_complete_and_valid(client, post):
+    h = hdr(client)
+    ts = lambda n: (datetime.now(timezone.utc) - timedelta(minutes=n)).isoformat()  # noqa: E731
+    post([
+        {"event_id": "G1", "measured_at": ts(50), "temperature": 3, "latitude": -6.2088, "longitude": 106.8456},
+        {"event_id": "G2", "measured_at": ts(40), "temperature": 3},
+        {"event_id": "G3", "measured_at": ts(30), "temperature": 3, "latitude": -6.2},      # tidak lengkap
+        {"event_id": "G4", "measured_at": ts(20), "temperature": 3, "latitude": 95, "longitude": 10},  # di luar rentang
+    ])
+    items = {i["event_id"]: i for i in measurements(client, h).json()["items"]}
+    assert (items["G1"]["latitude"], items["G1"]["longitude"]) == (-6.2088, 106.8456)
+    assert (items["G2"]["latitude"], items["G2"]["longitude"]) == (None, None)
+    assert (items["G3"]["latitude"], items["G3"]["longitude"]) == (None, None)
+    assert "G4" not in items                            # ditolak saat penerimaan; tidak pernah tersimpan

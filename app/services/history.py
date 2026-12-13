@@ -42,14 +42,26 @@ def require_shipment(session: Session, shipment_id: str) -> Shipment:
     return shipment
 
 
+def _coordinates(m: Measurement) -> tuple[float | None, float | None]:
+    """Koordinat hanya dikembalikan bila lengkap (keduanya ada) dan dalam rentang valid."""
+    if m.latitude is None or m.longitude is None:
+        return None, None
+    lat, lon = float(m.latitude), float(m.longitude)
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        return None, None
+    return lat, lon
+
+
 def measurement_item(m: Measurement, label, version, analyzed_at) -> dict:
     f = lambda v: None if v is None else float(v)  # noqa: E731
+    lat, lon = _coordinates(m)
     return {
         "measurement_id": m.id, "event_id": m.event_id, "device_id": m.device_id,
         "measured_at": m.measured_at, "received_at": m.received_at,
         "delay_seconds": (m.received_at - m.measured_at).total_seconds(),
         "time_flag": m.time_flag, "temperature": float(m.temperature_c),
         "humidity": f(m.humidity_pct), "vibration": f(m.vibration), "light_lux": f(m.light_lux),
+        "latitude": lat, "longitude": lon,
         "detection": detection.detection_payload(label, version, analyzed_at),
     }
 
