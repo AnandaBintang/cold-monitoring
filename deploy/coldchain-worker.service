@@ -1,0 +1,21 @@
+[Unit]
+Description=Smart Cold Chain worker deteksi anomali
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+User=coldchain
+Group=coldchain
+WorkingDirectory=/opt/coldchain/backend
+EnvironmentFile=/etc/coldchain/backend.env
+# Satu worker saja (keputusan D-13).
+ExecStart=/opt/coldchain/backend/.venv/bin/python -m app.worker
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

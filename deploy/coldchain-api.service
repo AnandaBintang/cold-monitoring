@@ -1,0 +1,23 @@
+[Unit]
+Description=Smart Cold Chain API
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+User=coldchain
+Group=coldchain
+WorkingDirectory=/opt/coldchain/backend
+EnvironmentFile=/etc/coldchain/backend.env
+# Hanya mendengar di loopback; yang menghadap internet adalah nginx (TLS).
+ExecStart=/opt/coldchain/backend/.venv/bin/uvicorn app.main:app \
+  --host 127.0.0.1 --port 8000 --workers 2 \
+  --proxy-headers --forwarded-allow-ips 127.0.0.1
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

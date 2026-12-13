@@ -1,0 +1,10 @@
+[Unit]
+Description=Cadangan database Smart Cold Chain
+
+[Service]
+Type=oneshot
+User=coldchain
+Group=coldchain
+EnvironmentFile=/etc/coldchain/backend.env
+Environment=BACKUP_DIR=/var/backups/coldchain
+ExecStart=/opt/coldchain/deploy/backup.sh

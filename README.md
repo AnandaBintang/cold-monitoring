@@ -16,7 +16,8 @@ Masalah yang ditangani: kapal dan armada sering melewati area tanpa jaringan, se
 | Kalkulator es | Selesai; parameter wadah masih asumsi |
 | Spesifikasi OpenAPI dan CORS | Selesai |
 | Dashboard web (`frontend/`) | Selesai untuk semua halaman; diperiksa manual, belum ada tes end-to-end |
-| Uji beban, panduan deployment, uji dengan perangkat nyata | Belum (T-70 sampai T-72) |
+| Panduan deployment ([docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)) | Selesai; skrip cadangan dan nginx diuji, urutan di server Linux belum |
+| Uji beban, uji dengan perangkat nyata | Belum (T-70, T-72) |
 
 Jumlah tes backend dan frontend bisa dilihat dengan menjalankan `pytest` (dari `backend/`) dan `npm test` (dari `frontend/`).
 
@@ -160,7 +161,8 @@ backend/        API, worker, database, ML (Python); semua perintah Python dijala
   ml/             skrip pelatihan dan evaluasi offline
   migrations/     revisi Alembic
   tests/          tes otomatis, PostgreSQL asli
-  tools/          seed, simulator, demo, export_openapi
+  tools/          seed, simulator, demo, export_openapi, create_admin
+deploy/         contoh systemd, nginx, dan skrip cadangan untuk server
 frontend/       dashboard web (Vite, React, TypeScript); bicara ke backend hanya lewat API
 docs/           PRD, arsitektur, API, keputusan, spesifikasi ML, kalkulator es, openapi.json
 ```
@@ -189,6 +191,7 @@ Bila `docs/openapi.json` berubah, bangkitkan ulang tipe dengan `npm run gen:api`
 | [AGENTS.md](AGENTS.md) | Aturan kerja untuk agent dan kontributor: batasan, pola, folder, tes, gaya |
 | [docs/PRD.md](docs/PRD.md) | Masalah, tujuan, pengguna, cakupan, ukuran keberhasilan |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Struktur kode, alur ingest dan worker, constraint database |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Deploy ke server Linux: layanan, TLS, rahasia, cadangan |
 | [docs/API.md](docs/API.md) | Kontrak endpoint dan perilaku acknowledgment |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Keputusan yang sudah ditetapkan dan yang masih terbuka |
 | [docs/ML_SPEC.md](docs/ML_SPEC.md) | Spesifikasi deteksi anomali, label, fitur, evaluasi |
@@ -227,7 +230,7 @@ Bila `docs/openapi.json` berubah, bangkitkan ulang tipe dengan `npm run gen:api`
 - Protokol perangkat (HTTPS REST atau MQTT) belum disepakati dengan tim perangkat keras; kontrak memakai HTTPS REST. Sumber data GPS juga belum jelas (D-22).
 - Parameter kalkulator es berasal dari tim Teknik Logistik dan sebagian masih asumsi (D-16).
 - Token login tidak punya *logout* di sisi server dan tidak bisa di-*refresh*; setelah kedaluwarsa pengguna login ulang.
-- Belum ada uji beban, panduan deployment, dan uji dengan perangkat nyata.
+- Belum ada uji beban dan uji dengan perangkat nyata. Panduan deployment belum dicoba di server Linux sungguhan.
 - Dashboard belum punya tes end-to-end otomatis.
 - Beberapa keputusan masih terbuka di `docs/DECISIONS.md`, antara lain D-09 (nama pengemudi disembunyikan dari Manajer baru usulan).
 

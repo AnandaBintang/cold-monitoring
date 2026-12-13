@@ -16,3 +16,4 @@ backend/ml/reports/
 node_modules/
 dist/
 *.tsbuildinfo
+build/
