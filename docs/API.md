@@ -12,6 +12,7 @@ Status: **[ada]** sudah diimplementasi dan diuji, **[rencana]** usulan SDD tabel
 - Error: `{"detail": "<pesan umum>"}`. Tidak ada detail internal.
 - Paginasi riwayat: `limit` (default 100, maks 500) dan `cursor` berbasis `measured_at` **[rencana]**.
 - Peran: `ADMINISTRATOR`, `OPERATOR`, `MANAJER`. Tabel hak akses ada di bagian 4.
+- CORS: mati secara bawaan. Dashboard di origin lain mengaktifkannya lewat `CORS_ORIGINS` (daftar origin eksplisit, tanpa wildcard). Hanya metode GET, POST, PUT dan header `Authorization`, `Content-Type` yang diizinkan; cookie lintas origin tidak dipakai karena autentikasi memakai header `Authorization`.
 
 ## 2. Penerimaan data perangkat **[ada]**
 

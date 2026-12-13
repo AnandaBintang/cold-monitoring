@@ -127,6 +127,7 @@ Tes berjalan di database `coldchain_test` pada PostgreSQL asli dan membangun ula
 | `MODEL_PATH` | `ml/models/current.joblib` | Artefak model Decision Tree (metadata `.json` di sebelahnya) |
 | `WORKER_POLL_SECONDS` | `10` | Interval polling worker deteksi (NFR-04: di bawah 60 detik) |
 | `JOB_TIMEOUT_SECONDS` | `600` | Job `RUNNING` lebih lama dari ini dikembalikan ke `PENDING` |
+| `CORS_ORIGINS` | kosong | Origin dashboard yang boleh memanggil API dari browser, dipisah koma (mis. `http://localhost:5173`). Kosong berarti CORS mati. Wildcard `*` dan origin salah bentuk membuat aplikasi gagal start |
 
 Jangan memasukkan rahasia ke Git. Nilai pada `.env.example` hanya untuk pengembangan lokal.
 

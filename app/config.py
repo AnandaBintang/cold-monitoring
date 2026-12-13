@@ -11,3 +11,25 @@ TOKEN_TTL_HOURS = int(os.environ.get("TOKEN_TTL_HOURS", "12"))
 MODEL_PATH = os.environ.get("MODEL_PATH", "ml/models/current.joblib")
 WORKER_POLL_SECONDS = float(os.environ.get("WORKER_POLL_SECONDS", "10"))
 JOB_TIMEOUT_SECONDS = int(os.environ.get("JOB_TIMEOUT_SECONDS", "600"))
+
+
+def parse_cors_origins(raw: str) -> list[str]:
+    """Daftar origin dipisah koma. Wildcard dan origin yang salah bentuk ditolak saat start,
+    karena origin salah akan diam-diam tidak pernah cocok dan wildcard membuka API ke semua situs."""
+    from urllib.parse import urlsplit
+    origins = []
+    for item in (part.strip() for part in raw.split(",")):
+        if not item:
+            continue
+        if "*" in item:
+            raise ValueError("CORS_ORIGINS tidak boleh memuat wildcard: %r" % item)
+        parts = urlsplit(item)
+        if parts.scheme not in ("http", "https") or not parts.netloc or parts.path or parts.query or parts.fragment:
+            raise ValueError(
+                "CORS_ORIGINS harus berbentuk scheme://host[:port] tanpa path atau garis miring akhir: %r" % item)
+        origins.append(item)
+    return origins
+
+
+# Kosong (bawaan) berarti CORS tidak diaktifkan sama sekali.
+CORS_ORIGINS = parse_cors_origins(os.environ.get("CORS_ORIGINS", ""))

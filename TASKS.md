@@ -75,7 +75,7 @@ Baca `docs/ICE_CALCULATOR.md`.
 
 Kode dashboard tidak ditulis agent sebelum pemilik dan teknologinya ditetapkan. Yang boleh dikerjakan dari sisi backend:
 
-- [ ] T-60 CORS terkonfigurasi lewat environment (`CORS_ORIGINS`), tanpa wildcard di konfigurasi produksi.
+- [x] T-60 CORS terkonfigurasi lewat environment (`CORS_ORIGINS`), tanpa wildcard di konfigurasi produksi.
 - [ ] T-61 Ekspor OpenAPI (`/openapi.json`) dan pastikan `docs/API.md` selaras untuk front-end developer.
 - [ ] T-62 Bila diputuskan di repository ini: folder `frontend/` terpisah, tidak mengimpor kode `app/`, bicara hanya lewat API. Halaman sesuai SDD bab 6: dashboard, riwayat pengiriman, log anomali, administrasi, kalkulator es. Label waktu selalu "diukur pada" dan "diterima server pada"; status `Normal` dan `Anomali` dengan teks, bukan warna saja (NFR-13); bahasa antarmuka Indonesia (NFR-14).
 

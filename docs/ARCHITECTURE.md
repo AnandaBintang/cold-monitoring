@@ -149,7 +149,7 @@ Semua kolom waktu `TIMESTAMPTZ`. Perubahan skema selalu lewat revisi Alembic bar
 
 ## 10. Konfigurasi
 
-Semua lewat environment (`app/config.py`): `DATABASE_URL`, `MAX_BATCH_SIZE`, `AHEAD_TOLERANCE_SECONDS`, `TOKEN_TTL_HOURS`, `MODEL_PATH`, `WORKER_POLL_SECONDS`, `JOB_TIMEOUT_SECONDS`. Variabel baru harus ditambahkan ke `.env.example` dan README pada commit yang sama.
+Semua lewat environment (`app/config.py`): `DATABASE_URL`, `MAX_BATCH_SIZE`, `AHEAD_TOLERANCE_SECONDS`, `TOKEN_TTL_HOURS`, `MODEL_PATH`, `WORKER_POLL_SECONDS`, `JOB_TIMEOUT_SECONDS`, `CORS_ORIGINS`. Variabel baru harus ditambahkan ke `.env.example` dan README pada commit yang sama.
 
 ## 11. Deployment
 
