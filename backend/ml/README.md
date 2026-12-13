@@ -11,7 +11,7 @@ Tim ML dan tim Teknik Logistik belum memberi label nyata. Sampai itu terjadi, pi
 - Dataset sintetis dibangkitkan oleh `ml/synthetic.py`. Nama berkas selalu berawalan `synthetic_`.
 - Label `Anomali` diberikan pada pengukuran di dalam *episode* kejadian yang disisipkan generator (pintu terbuka, pendingin mati: suhu naik bertahap lalu turun), bukan dari ambang suhu. Dengan begitu label tidak sama dengan satu fitur.
 - Karena dibuat oleh kita sendiri, bentuk anomali sintetis mencerminkan asumsi kita, bukan fisika sebenarnya. **Metrik dari dataset ini hanya membuktikan pipeline berjalan. Jangan dikutip sebagai kinerja model.** Laporan evaluasi otomatis diberi label "sintetis, hanya uji pipeline".
-- Label nyata (ahli Teknik Logistik atau catatan kejadian eksperimen) tetap dibutuhkan sebelum model dipakai sungguhan. D-20 tetap terbuka untuk itu.
+- Label nyata (ahli Teknik Logistik atau catatan kejadian eksperimen) tetap dibutuhkan sebelum model dipakai sungguhan. Metode pelabelan sudah diputuskan (A-26: aturan suhu dari Teknik Logistik), tetapi angka batasnya (D-14) belum ada.
 
 ### Fitur awal (D-14)
 

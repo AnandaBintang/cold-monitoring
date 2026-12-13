@@ -195,6 +195,7 @@ Bila `docs/openapi.json` berubah, bangkitkan ulang tipe dengan `npm run gen:api`
 | [docs/LOAD_TEST.md](docs/LOAD_TEST.md) | Hasil uji beban penerimaan data beserta spesifikasi dan batasannya |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Deploy ke server Linux: layanan, TLS, rahasia, cadangan |
 | [docs/API.md](docs/API.md) | Kontrak endpoint dan perilaku acknowledgment |
+| [docs/LEMBAR_KEPUTUSAN.md](docs/LEMBAR_KEPUTUSAN.md) | Ringkasan satu halaman untuk rapat tim: keputusan yang perlu dikonfirmasi dan pertanyaan untuk tim lain |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Keputusan yang sudah ditetapkan dan yang masih terbuka |
 | [docs/ML_SPEC.md](docs/ML_SPEC.md) | Spesifikasi deteksi anomali, label, fitur, evaluasi |
 | [docs/ICE_CALCULATOR.md](docs/ICE_CALCULATOR.md) | Rumus, parameter, dan kasus uji kalkulator es |
@@ -228,14 +229,14 @@ Bila `docs/openapi.json` berubah, bangkitkan ulang tipe dengan `npm run gen:api`
 
 ## Keterbatasan yang diketahui
 
-- Model deteksi dilatih dari data sintetis dan hanya membuktikan pipeline berjalan. Label nyata belum ada (D-20), jadi tidak ada angka kinerja yang dilaporkan dan hasilnya tidak boleh dianggap akurat.
-- Protokol perangkat (HTTPS REST atau MQTT) belum disepakati dengan tim perangkat keras; kontrak memakai HTTPS REST. Sumber data GPS juga belum jelas (D-22).
+- Model deteksi dilatih dari data sintetis dan hanya membuktikan pipeline berjalan. Label nyata belum ada (metode: aturan suhu dari Teknik Logistik, A-26; angka batasnya menunggu D-14), jadi tidak ada angka kinerja yang dilaporkan dan hasilnya tidak boleh dianggap akurat.
+- Protokol perangkat HTTPS REST (A-19) dan koordinat GPS opsional (A-25) belum dikonfirmasi tim perangkat keras; frekuensi baca sensor dan kapasitas buffer (D-21) belum ada.
 - Parameter kalkulator es berasal dari tim Teknik Logistik dan sebagian masih asumsi (D-16).
 - Token login tidak punya *logout* di sisi server dan tidak bisa di-*refresh*; setelah kedaluwarsa pengguna login ulang.
 - Uji beban baru dijalankan di satu laptop (klien dan server serumah), belum di server tujuan; belum ada uji dengan perangkat nyata. Panduan deployment belum dicoba di server Linux sungguhan.
 - Dashboard belum punya tes end-to-end otomatis.
 - Unduhan CSV butuh sekitar 5 detik untuk 41.500 baris dan membaca seluruh data ke memori; lihat `docs/LOAD_TEST.md`.
-- Beberapa keputusan masih terbuka di `docs/DECISIONS.md`, antara lain D-09 (nama pengemudi disembunyikan dari Manajer baru usulan).
+- Beberapa keputusan masih terbuka di `docs/DECISIONS.md`, antara lain D-14 (angka batas suhu per komoditas), D-16 dan D-17 (kalkulator), dan D-21. Keputusan A-17 sampai A-26 dipilih satu orang dan menunggu konfirmasi tim (`docs/LEMBAR_KEPUTUSAN.md`).
 
 ## Lisensi dan kepemilikan
 

@@ -62,7 +62,7 @@ Catatan pembulatan kasus B: nilai eksak rumus adalah 14,7157 kg. Dokumen sumber 
 
 ## 5. Hal yang belum diputuskan
 
-- D-15: mockup antarmuka menampilkan 13,1 kg untuk kasus yang sama dengan kasus A (rumus memberi 15,49 kg). Implementasi memakai rumus. Tim Teknik Logistik yang menetapkan angka mana yang benar.
+- A-24 (sebelumnya D-15): mockup antarmuka menampilkan 13,1 kg untuk kasus yang sama dengan kasus A (rumus memberi 15,49 kg). Implementasi memakai rumus; masih perlu konfirmasi tim Teknik Logistik.
 - D-16: dimensi wadah belum diukur.
 - D-17: batas rentang masukan selain berat dan durasi.
 - D-18: tempat perhitungan; usulan server lewat `POST /api/v1/ice-calculations`.

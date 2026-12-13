@@ -20,7 +20,7 @@ Kapal dan armada pengangkut komoditas sensitif suhu sering melewati area tanpa j
 |---|---|
 | `ADMINISTRATOR` | Kelola pengguna dan perangkat. Akses semua halaman. |
 | `OPERATOR` | Daftarkan dan tutup pengiriman, pasang perangkat, pantau, pakai kalkulator es. |
-| `MANAJER` | Lihat ringkasan, histori, laporan. Nama pengemudi disembunyikan (keputusan terbuka D-09). |
+| `MANAJER` | Lihat ringkasan, histori, laporan. Nama pengemudi disembunyikan (keputusan A-22). |
 | Perangkat IoT | Mengirim pengukuran dengan kredensial perangkat. Bukan pengguna manusia. |
 
 ## 4. Cakupan

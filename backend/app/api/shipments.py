@@ -24,7 +24,7 @@ def _out(s: Shipment, user: User) -> dict:
         "shipment_id": s.shipment_id, "commodity_type": s.commodity_type,
         "temp_min_c": s.temp_min_c, "temp_max_c": s.temp_max_c,
         "origin": s.origin, "destination": s.destination,
-        # D-09 (usulan): nama pengemudi disembunyikan bagi MANAJER.
+        # A-22: nama pengemudi disembunyikan bagi MANAJER.
         "driver_name": None if user.role == "MANAJER" else s.driver_name,
         "status": s.status, "created_at": s.created_at, "closed_at": s.closed_at,
     }
@@ -134,7 +134,7 @@ def get_traceability(shipment_id: str, user: Reader, session: Db):
         data = history.traceability(session, shipment_id)
     except shipments.ShipmentNotFound as e:
         raise _detail_errors(e)
-    data["shipment"] = _out(data["shipment"], user)   # D-09: nama pengemudi per peran
+    data["shipment"] = _out(data["shipment"], user)   # A-22: nama pengemudi per peran
     return data
 
 

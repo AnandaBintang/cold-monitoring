@@ -167,7 +167,7 @@ Riwayat lengkap tanpa paginasi, tetap tersedia setelah pengiriman `SELESAI`:
 }
 ```
 
-`driver_name` bernilai `null` bagi `MANAJER` (usulan D-09, belum final). Pengiriman dengan puluhan ribu pengukuran menghasilkan respons besar; untuk penelusuran bertahap pakai `/measurements`, dan untuk unduhan lengkap pakai `/report` (CSV).
+`driver_name` bernilai `null` bagi `MANAJER` (keputusan A-22). Pengiriman dengan puluhan ribu pengukuran menghasilkan respons besar; untuk penelusuran bertahap pakai `/measurements`, dan untuk unduhan lengkap pakai `/report` (CSV).
 
 ## 2e. Hasil deteksi pada respons baca **[ada]**
 
@@ -242,7 +242,7 @@ Respons 201 memuat `credential` (acak, `secrets.token_urlsafe(32)`) **satu kali 
 - `shipment_id` dibangkitkan server: `SHP-{tahun UTC}-{urut 3 digit}`. Nomor urut diambil dalam transaksi dengan kunci penasihat PostgreSQL, sehingga permintaan paralel tidak menghasilkan ID sama. Nomor urut dihitung dari ID terbesar pada tahun itu.
 - 404 id tidak ada. 409 mengubah atau menutup pengiriman `SELESAI`. 422 bila `temp_min_c` lebih besar dari `temp_max_c` (juga setelah digabung dengan nilai tersimpan pada PUT) atau input tidak valid.
 - Menutup mengisi `closed_at`, mengubah status ke `SELESAI`, dan mengisi `detached_at` semua relasi perangkat yang masih terbuka, dalam satu transaksi. Data terlambat tetap diterima selama `measured_at` dalam masa pemasangan (D-08).
-- `driver_name` bernilai `null` bagi `MANAJER` (usulan D-09, belum final).
+- `driver_name` bernilai `null` bagi `MANAJER` (keputusan A-22).
 - Audit: `shipment_created`, `shipment_updated`, `shipment_closed`.
 
 ### POST /shipments/{id}/devices (ADMINISTRATOR, OPERATOR)
@@ -290,7 +290,7 @@ Autentikasi pengguna memakai `Authorization: Bearer <token>`; perangkat memakai 
 | Pengiriman (daftar, ubah, tutup, pasang perangkat) | tulis | tulis | baca |
 | Riwayat, anomali, traceability, dashboard | baca | baca | baca |
 | Kalkulator es | ya | ya | ya |
-| Nama pengemudi | terlihat | terlihat | disembunyikan (D-09) |
+| Nama pengemudi | terlihat | terlihat | disembunyikan (A-22) |
 
 Matriks ini mengikuti SRS FR-02 dan ditegakkan oleh `require_role` (diuji per endpoint); periksa SRS bila ada keraguan.
 

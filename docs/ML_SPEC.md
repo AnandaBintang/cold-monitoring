@@ -1,6 +1,6 @@
 # ML_SPEC: Deteksi Anomali Suhu
 
-Modul M5, FR-23 sampai FR-30. Dikerjakan setelah ingest stabil (sudah) dan setelah keputusan D-20 (sumber label) diambil.
+Modul M5, FR-23 sampai FR-30. Dikerjakan setelah ingest stabil (sudah) dan setelah keputusan sumber label diambil (A-26).
 
 Keluaran model hanya dua: `Normal` dan `Anomali`. Tidak ada estimasi masa simpan, tidak ada tingkat risiko tiga kelas.
 
@@ -10,7 +10,9 @@ Untuk setiap pengukuran valid, model menerima fitur dari pengukuran itu dan pend
 
 Decision Tree adalah *supervised learning*. Tanpa label, tidak ada yang dilatih. Karena itu pertanyaan pertama bukan "parameter apa yang dipakai" tetapi "dari mana label berasal".
 
-## 2. Sumber label (belum diputuskan, D-20)
+## 2. Sumber label (diputuskan: aturan domain, A-26)
+
+Keputusan 2026-12-14: label berasal dari aturan domain, yaitu batas suhu per komoditas dari tim Teknik Logistik. Angka batasnya belum diterima (D-14), jadi pelabelan nyata belum bisa dijalankan. Karena label dibuat dari aturan, model berisiko hanya mempelajari aturan yang sama; laporan tidak boleh mengklaim model lebih baik dari aturan itu. Opsi lain di bawah tetap dicatat sebagai pembanding.
 
 Pilihan yang masuk akal, dari yang paling kuat ke yang paling lemah:
 
