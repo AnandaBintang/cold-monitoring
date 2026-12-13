@@ -24,6 +24,7 @@ Nomor D-01 sampai D-18 mengikuti SDD v1.1 tabel 34 supaya bisa dirujuk silang.
 | A-14 | Dependency baru: `scikit-learn` (membawa `numpy`, `scipy`, `joblib`) | Decision Tree dan penyimpanan artefak model (`joblib`) disyaratkan SRS dan ML_SPEC; tidak ada alternatif pustaka standar | 2026-12 |
 | A-15 | Koordinat pada respons hanya bila `latitude` dan `longitude` lengkap dan dalam rentang; selain itu keduanya `null` (T-44). Sumber dan format GPS dari perangkat tetap D-22 | Peta tidak boleh menggambar titik dari data setengah atau di luar rentang. Rekomendasi pengembang | 2026-12 |
 | A-16 | Format unduhan laporan: CSV (menutup D-11) | Paling sederhana, terbuka di Excel dan Google Sheets, tanpa dependency baru. Rekomendasi pengembang, perlu konfirmasi tim | 2026-12 |
+| A-17 | Dashboard dibangun di repository ini, folder `frontend/` terpisah dari `backend/` (menutup D-19). Tumpukan: Vite, React 18, TypeScript. Dependency: `react-router-dom` (rute), `openapi-fetch` dan `openapi-typescript` (tipe dibangkitkan dari `docs/openapi.json`, sehingga kontrak tidak ditulis ulang), `recharts` (grafik suhu), `leaflet` (peta jalur GPS), `vitest`, `jsdom` dan `@testing-library/react` (tes). Tanpa pustaka UI atau state global; CSS biasa | Satu repository memudahkan sinkron kontrak API dengan tampilan; frontend tidak mengimpor kode Python. Rekomendasi pengembang, perlu konfirmasi tim | 2026-12 |
 
 ## B. Terbuka (butuh konfirmasi tim)
 
@@ -41,12 +42,11 @@ Nomor D-01 sampai D-18 mengikuti SDD v1.1 tabel 34 supaya bisa dirujuk silang.
 | D-16 | Dimensi wadah masih asumsi dan belum diukur | Parameter dapat diganti lewat `IceModelParams` tanpa ubah kode | Luas permukaan A, volume efektif, status | Tim Teknik Logistik |
 | D-17 | Batas rentang masukan kalkulator | Hanya berat dan durasi yang harus lebih dari 0 | Validasi M9 | Tim Teknik Logistik |
 | D-18 | Tempat perhitungan kalkulator | Server lewat `/ice-calculations` | Satu implementasi rumus | Tim |
-| D-19 | Teknologi dan pemilik dashboard web | Belum diputuskan. Repository ini menyediakan API dan OpenAPI; dashboard bisa dibangun oleh front-end developer di repository terpisah atau folder `frontend/` | Struktur proyek, CORS, deployment | Tim |
 | D-20 | Sumber label dan metode pelabelan dataset Decision Tree | Sementara data sintetis hanya untuk uji pipeline (A-13); label nyata belum ada. Lihat `docs/ML_SPEC.md` bagian 2 | Seluruh pipeline model | Tim ML dan tim Teknik Logistik |
 | D-21 | Frekuensi pembacaan sensor dan kapasitas buffer lokal | Belum ada | Ukuran batch, batas 100 item | Tim perangkat keras |
 | D-22 | Sumber data GPS dan format koordinat | Belum ada; kolom `latitude` dan `longitude` opsional | Peta FR-37 | Tim perangkat keras |
 
-D-04 (jenis token) ditutup oleh A-10. D-07 ditutup oleh A-11. D-11 ditutup oleh A-16.
+D-04 (jenis token) ditutup oleh A-10. D-07 ditutup oleh A-11. D-11 ditutup oleh A-16. D-19 ditutup oleh A-17.
 
 D-12 pada SDD (halaman Administrasi dan Kalkulator Es ditambahkan ke SDD dan SRS) sudah selesai dan tidak dicantumkan.
 

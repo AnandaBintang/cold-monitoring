@@ -164,6 +164,21 @@ docs/           PRD, arsitektur, API, keputusan, spesifikasi ML, kalkulator es, 
 
 Aturan lapisan dan arah dependensi: [AGENTS.md](AGENTS.md) bagian 3.
 
+## Menjalankan dashboard
+
+Butuh Node.js 20 atau lebih baru dan backend yang sedang berjalan di `localhost:8000` (lihat langkah di atas).
+
+```bash
+cd frontend
+cp .env.example .env     # opsional; bawaan meneruskan /api ke localhost:8000
+npm install
+npm run dev              # http://localhost:5173
+npm test                 # tes unit dan komponen
+npm run build            # pemeriksaan tipe dan build produksi
+```
+
+Bila `docs/openapi.json` berubah, bangkitkan ulang tipe dengan `npm run gen:api`. Halaman: dashboard, pengiriman, riwayat dan grafik, peta, log anomali, kalkulator es, dan administrasi (khusus Administrator). Rincian di [frontend/README.md](frontend/README.md).
+
 ## Dokumentasi
 
 | Berkas | Isi |
