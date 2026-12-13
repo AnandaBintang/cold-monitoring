@@ -150,7 +150,7 @@ Riwayat lengkap tanpa paginasi, tetap tersedia setelah pengiriman `SELESAI`:
 }
 ```
 
-`driver_name` bernilai `null` bagi `MANAJER` (usulan D-09, belum final). Pengiriman dengan puluhan ribu pengukuran menghasilkan respons besar; untuk penelusuran bertahap pakai `/measurements`, dan unduhan laporan (T-43) menunggu D-11.
+`driver_name` bernilai `null` bagi `MANAJER` (usulan D-09, belum final). Pengiriman dengan puluhan ribu pengukuran menghasilkan respons besar; untuk penelusuran bertahap pakai `/measurements`, dan untuk unduhan lengkap pakai `/report` (CSV).
 
 ## 2e. Hasil deteksi pada respons baca **[ada]**
 

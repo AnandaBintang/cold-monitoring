@@ -1,6 +1,6 @@
 # ARCHITECTURE
 
-Acuan rancangan: SDD v1.1. Berkas ini menjelaskan bagaimana rancangan itu diwujudkan di repository. Kode di `app/` adalah sumber kebenaran; bagian yang bertanda **[ada]** sudah ditulis dan diuji, **[rencana]** belum.
+Acuan rancangan: SDD v1.1. Berkas ini menjelaskan bagaimana rancangan itu diwujudkan di repository. Kode di `backend/app/` adalah sumber kebenaran; bagian yang bertanda **[ada]** sudah ditulis dan diuji, **[rencana]** belum.
 
 ## 1. Gambaran
 
@@ -54,7 +54,7 @@ smart-cold-chain/
         ingestion.py         [ada]    M4: receive_batch
         auth.py              [ada]    M1: login, get_user_by_token
         users.py             [ada]    M2
-        shipments.py         [ada]    M3 (M7 menyusul)
+        shipments.py         [ada]    M3
         devices.py           [ada]    M3
         detection.py         [ada]    M5: drain, process_next, recover_stale_jobs
         dashboard.py         [ada]    M6: ringkasan pengiriman aktif

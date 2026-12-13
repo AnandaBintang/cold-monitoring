@@ -1,6 +1,6 @@
-# Smart Cold Chain Monitoring: Backend
+# Smart Cold Chain Monitoring
 
-Sisi Informatika dari proyek capstone **Smart Cold Chain Monitoring** (Computing Project, Kelompok 4, Telkom University Surabaya). Repository ini berisi API penerima data sensor, database PostgreSQL, deteksi anomali suhu, dan kontrak dengan dashboard serta perangkat IoT.
+Sisi Informatika dari proyek capstone **Smart Cold Chain Monitoring** (Computing Project, Kelompok 4, Telkom University Surabaya). Repository ini berisi backend (API penerima data sensor, database PostgreSQL, deteksi anomali suhu) di `backend/` dan dashboard web di `frontend/`.
 
 Masalah yang ditangani: kapal dan armada sering melewati area tanpa jaringan, sehingga data sensor baru sampai ke server setelah koneksi pulih, sering dalam *batch* besar dan tidak berurutan. Sistem ini menyimpan waktu pengukuran dan waktu penerimaan secara terpisah, mencegah data ganda saat perangkat mengirim ulang, lalu menandai tiap pengukuran sebagai `Normal` atau `Anomali`.
 
@@ -8,14 +8,17 @@ Masalah yang ditangani: kapal dan armada sering melewati area tanpa jaringan, se
 
 | Bagian | Status |
 |---|---|
-| Skema database (9 tabel) dan migrasi | Selesai |
-| `POST /api/v1/measurements` (penerimaan data) | Selesai, 17 tes lulus di PostgreSQL 16 |
-| Seed dan simulator perangkat offline | Selesai |
-| Autentikasi pengguna, kelola pengguna, pengiriman, perangkat | Belum |
-| Deteksi anomali (Decision Tree) | Belum; menunggu keputusan sumber label |
-| API dashboard dan traceability | Belum |
-| Kalkulator es | Belum |
-| Dashboard web | Belum; pemilik dan teknologi belum diputuskan |
+| Skema database (10 tabel) dan migrasi | Selesai |
+| Penerimaan data (`POST /api/v1/measurements`), deduplikasi, acknowledgment setelah COMMIT | Selesai |
+| Login, pengguna, peran, perangkat, pengiriman, traceability | Selesai |
+| Deteksi anomali: worker, antrean job, analisis ulang saat data terlambat | Selesai; model hanya dilatih dari data sintetis untuk menguji pipeline |
+| Dashboard API, riwayat, log anomali, koordinat, laporan CSV | Selesai |
+| Kalkulator es | Selesai; parameter wadah masih asumsi |
+| Spesifikasi OpenAPI dan CORS | Selesai |
+| Dashboard web (`frontend/`) | Selesai untuk semua halaman; diperiksa manual, belum ada tes end-to-end |
+| Uji beban, panduan deployment, uji dengan perangkat nyata | Belum (T-70 sampai T-72) |
+
+Jumlah tes backend dan frontend bisa dilihat dengan menjalankan `pytest` (dari `backend/`) dan `npm test` (dari `frontend/`).
 
 Rincian dan urutan kerja: [TASKS.md](TASKS.md).
 
@@ -27,7 +30,7 @@ Tidak termasuk: estimasi sisa masa simpan, klasifikasi `Normal`/`Peringatan`/`Kr
 
 ## Teknologi
 
-Python 3.11+, FastAPI, SQLAlchemy 2, Alembic, Pydantic v2, PostgreSQL 16, pytest. scikit-learn akan dipakai untuk Decision Tree.
+Python 3.11+, FastAPI, SQLAlchemy 2, Alembic, Pydantic v2, PostgreSQL 16, pytest. scikit-learn untuk Decision Tree. Dashboard: Vite, React 18, TypeScript.
 
 PostgreSQL dipilih, bukan SQLite, karena idempotensi memakai `INSERT ... ON CONFLICT` dan *partial unique index*.
 
@@ -220,10 +223,13 @@ Bila `docs/openapi.json` berubah, bangkitkan ulang tipe dengan `npm run gen:api`
 
 ## Keterbatasan yang diketahui
 
-- Belum ada autentikasi pengguna; hanya perangkat yang terautentikasi.
-- Belum ada model deteksi. Sumber label Decision Tree belum diputuskan, dan tidak ada angka kinerja yang dilaporkan.
-- Protokol perangkat (HTTPS REST atau MQTT) belum disepakati dengan tim perangkat keras; kontrak awal memakai HTTPS REST.
-- Parameter kalkulator es berasal dari tim Teknik Logistik dan sebagian masih asumsi.
+- Model deteksi dilatih dari data sintetis dan hanya membuktikan pipeline berjalan. Label nyata belum ada (D-20), jadi tidak ada angka kinerja yang dilaporkan dan hasilnya tidak boleh dianggap akurat.
+- Protokol perangkat (HTTPS REST atau MQTT) belum disepakati dengan tim perangkat keras; kontrak memakai HTTPS REST. Sumber data GPS juga belum jelas (D-22).
+- Parameter kalkulator es berasal dari tim Teknik Logistik dan sebagian masih asumsi (D-16).
+- Token login tidak punya *logout* di sisi server dan tidak bisa di-*refresh*; setelah kedaluwarsa pengguna login ulang.
+- Belum ada uji beban, panduan deployment, dan uji dengan perangkat nyata.
+- Dashboard belum punya tes end-to-end otomatis.
+- Beberapa keputusan masih terbuka di `docs/DECISIONS.md`, antara lain D-09 (nama pengemudi disembunyikan dari Manajer baru usulan).
 
 ## Lisensi dan kepemilikan
 

@@ -85,7 +85,7 @@ Kode dashboard tidak ditulis agent sebelum pemilik dan teknologinya ditetapkan. 
 - [ ] T-71 Panduan deployment: proses API dan worker di server Linux, *reverse proxy* TLS (NFR-06), rahasia lewat environment (NFR-07), skrip backup database (NFR-18).
 - [ ] T-72 Uji integrasi dengan perangkat nyata atau emulator dari tim perangkat keras: pastikan perangkat menandai data tersinkronisasi hanya dari `accepted` dan `duplicates`, dan mengirim ulang seluruh batch saat 503.
 - [x] T-73 Skenario demo: seed, simulator offline, data terlambat yang memicu *reprocessing*, tampilan "diukur" dan "diterima", kalkulator es.
-- [ ] T-74 Sinkronkan dokumen akhir: SRS, SDD, `docs/*`, dan README sesuai perilaku sistem yang sebenarnya berjalan.
+- [x] T-74 Sinkronkan dokumen akhir: `docs/*` dan README di repository ini (SRS dan SDD di luar repository, belum disentuh) sesuai perilaku sistem yang sebenarnya berjalan.
 
 ## Catatan untuk agent
 
