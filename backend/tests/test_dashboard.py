@@ -91,3 +91,30 @@ def test_summary_shipment_without_data_has_null_last_measurement(client):
     h = hdr(client)
     card = summary(client, h).json()["shipments"][0]
     assert card["last_measurement"] is None and card["anomaly_count"] == 0
+
+
+def test_summary_anomaly_count_uses_only_the_latest_result_per_measurement(client, post):
+    """Hasil versi model lama tetap tersimpan (D-05), tetapi hitungan memakai yang terbaru."""
+    from sqlalchemy import select
+    from app.db import SessionLocal
+    from app.models import DetectionResult, Measurement
+
+    h = hdr(client)
+    post([item(n, 100 - n, 3.0) for n in range(1, 5)])
+    now = datetime.now(timezone.utc)
+    with SessionLocal() as s:
+        ids = [m.id for m in s.scalars(select(Measurement).order_by(Measurement.measured_at))]
+        rows = [
+            ("ANOMALI", "v1", 0, ids[0]),    # hanya v1: anomali, terhitung
+            ("ANOMALI", "v1", 0, ids[1]),    # v1 anomali, v2 normal: tidak terhitung
+            ("NORMAL", "v2", 1, ids[1]),
+            ("NORMAL", "v1", 0, ids[2]),     # v1 normal, v2 anomali: terhitung
+            ("ANOMALI", "v2", 1, ids[2]),
+            ("NORMAL", "v1", 0, ids[3]),     # normal saja: tidak terhitung
+        ]
+        for label, version, minutes, mid in rows:
+            s.add(DetectionResult(measurement_id=mid, label=label, model_version=version,
+                                  analyzed_at=now + timedelta(minutes=minutes)))
+        s.commit()
+    body = summary(client, h).json()
+    assert body["anomaly_total"] == 2 and body["shipments"][0]["anomaly_count"] == 2

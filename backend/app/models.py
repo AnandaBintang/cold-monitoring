@@ -140,6 +140,7 @@ class DetectionResult(Base):
     __table_args__ = (
         UniqueConstraint("measurement_id", "model_version", name="uq_detection_measurement_model"),
         CheckConstraint("label IN ('NORMAL','ANOMALI')", name="ck_detection_label"),
+        Index("ix_detection_results_anomali", "measurement_id", postgresql_where=text("label = 'ANOMALI'")),
     )
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     measurement_id: Mapped[int] = mapped_column(ForeignKey("measurements.id", ondelete="RESTRICT"))

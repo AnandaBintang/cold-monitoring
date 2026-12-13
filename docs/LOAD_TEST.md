@@ -60,7 +60,15 @@ Alat: `backend/tools/readbench.py`. Database diisi 483.200 pengukuran lewat `too
 
 Riwayat berhalaman cepat dan tidak melambat di halaman dalam. Tiga hal menonjol:
 
-1. **Dashboard summary lambat dan akan makin lambat.** Diukur terpisah: sekitar 0,8 dari 0,9 detik adalah hitungan jumlah anomali, yang memindai hasil deteksi semua pengukuran pada pengiriman aktif (kerjanya sebanding dengan jumlah baris, bukan jumlah pengiriman). Mengambil pengukuran terkini hanya 0,02 detik. Pada 483 ribu baris masih terasa wajar, tetapi dengan data berbulan-bulan halaman utama akan melambat. Perbaikan yang masuk akal (belum dikerjakan): indeks parsial pada hasil berlabel `ANOMALI` agar hitungan tidak memindai semua baris, yang butuh migrasi baru.
+1. **Dashboard summary lambat, lalu diperbaiki.** Sebelum perbaikan, sekitar 0,8 dari 0,9 detik adalah hitungan jumlah anomali, yang memindai hasil deteksi semua pengukuran pada pengiriman aktif (sebanding dengan jumlah baris). Perbaikan (migrasi 0003): indeks parsial pada hasil berlabel `ANOMALI`, dan hitungan dimulai dari hasil Anomali lalu membuang yang sudah punya hasil lebih baru. Diukur ulang pada data sebesar yang sama (496.000 baris, 10 pengiriman aktif, 8 ulangan):
+
+   | Keadaan data | Median dashboard summary | Hitungan anomali saja |
+   |---|---|---|
+   | Sebelum perbaikan (483.200 baris) | 0,923 dtk | sekitar 0,8 dtk |
+   | Sesudah, kasus terburuk: hampir semua baris Anomali (495.990) | 0,186 dtk | 0,166 dtk |
+   | Sesudah, kasus realistis: anomali jarang (494, sekitar 0,1%) | 0,014 dtk | 0,003 dtk |
+
+   Data sintetis alat uji kebetulan berlabel hampir semua Anomali, jadi baris tengah adalah kasus terburuk bagi indeks parsial; baris terakhir diperoleh dengan mengubah label sebagian besar hasil menjadi Normal di database uji. Waktunya kini mengikuti jumlah anomali, bukan jumlah pengukuran. Semantik "hanya hasil terbaru per pengukuran yang dihitung" dijaga tes `test_summary_anomaly_count_uses_only_the_latest_result_per_measurement`.
 2. **Unduhan CSV 5 detik untuk 41.500 baris.** Tidak melampaui batas proxy 120 detik di `deploy/nginx.conf`, tetapi pengiriman yang jauh lebih besar akan lama, dan seluruh data dibaca ke memori dulu. Pengguna awam akan menunggu tanpa indikator.
 3. **Traceability mengembalikan seluruh pengukuran** (17 MB untuk 41.500 baris). Cukup untuk saat ini, tetapi bukan untuk pengiriman dengan ratusan ribu baris.
 
