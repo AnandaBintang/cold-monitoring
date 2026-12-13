@@ -1,6 +1,7 @@
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import StreamingResponse
 from pydantic import AwareDatetime
 from sqlalchemy.orm import Session
 
@@ -10,7 +11,7 @@ from app.models import Shipment, User
 from app.schemas.history import MeasurementPage, Traceability
 from app.schemas.shipments import (
     AttachDevice, AttachmentOut, ShipmentCreate, ShipmentOut, ShipmentUpdate)
-from app.services import history, shipments
+from app.services import history, reports, shipments
 
 router = APIRouter(prefix="/shipments")
 Writer = Annotated[User, Depends(require_role("ADMINISTRATOR", "OPERATOR"))]
@@ -135,3 +136,20 @@ def get_traceability(shipment_id: str, user: Reader, session: Db):
         raise _detail_errors(e)
     data["shipment"] = _out(data["shipment"], user)   # D-09: nama pengemudi per peran
     return data
+
+
+@router.get("/{shipment_id}/report")
+def download_report(shipment_id: str, user: Reader, session: Db,
+                    format: Literal["csv"] = "csv"):
+    try:
+        rows = reports.shipment_csv(session, shipment_id)
+        first = next(rows)          # memicu 404 sebelum respons mulai dikirim
+    except shipments.ShipmentNotFound as e:
+        raise _detail_errors(e)
+
+    def stream():
+        yield first
+        yield from rows
+
+    return StreamingResponse(stream(), media_type="text/csv; charset=utf-8", headers={
+        "Content-Disposition": 'attachment; filename="%s.csv"' % shipment_id})

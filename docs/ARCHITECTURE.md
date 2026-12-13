@@ -58,6 +58,7 @@ smart-cold-chain/
       detection.py         [ada]    M5: drain, process_next, recover_stale_jobs
       dashboard.py         [ada]    M6: ringkasan pengiriman aktif
       history.py           [ada]    M6/M7: riwayat, anomali, traceability (hanya baca)
+      reports.py           [ada]    M7: laporan CSV
       audit.py             [ada]    M8: audit.record, dipakai ingestion, auth, users
       ice_calculator.py    [ada]    M9, tanpa DB
     ml/

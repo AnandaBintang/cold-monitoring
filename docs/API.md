@@ -108,6 +108,12 @@ Query: `from`, `to` (ISO 8601 **dengan zona waktu**, keduanya inklusif terhadap 
 
 Parameter dan bentuk respons sama dengan riwayat, tetapi hanya pengukuran yang hasil deteksi terbarunya `Anomali`, urut `measured_at` menaik, berhalaman. Pengukuran yang belum dianalisis tidak muncul. Setiap item memuat `model_version` dan `analyzed_at`.
 
+### GET /shipments/{id}/report (semua peran login)
+
+Unduhan laporan pengiriman dalam CSV (keputusan A-16), `Content-Type: text/csv; charset=utf-8` dan `Content-Disposition: attachment; filename="<shipment_id>.csv"`. Parameter `format` hanya menerima `csv` (bawaan); nilai lain 422.
+
+Satu baris per pengukuran, urut `measured_at`, kolom: `shipment_id, device_id, event_id, measured_at, received_at, delay_seconds, time_flag, temperature, humidity, vibration, light_lux, latitude, longitude, label, model_version, analyzed_at`. Waktu UTC (`...Z`). Kolom `label`, `model_version`, `analyzed_at` kosong bila belum dianalisis. Nama pengemudi tidak disertakan. Teks yang berasal dari perangkat (`device_id`, `event_id`) yang diawali `=`, `+`, `-`, `@` diberi awalan `'` agar tidak dijalankan sebagai rumus di Excel. Pengukuran dibaca penuh lalu dialirkan per baris; untuk pengiriman sangat besar pertimbangkan batas waktu proxy.
+
 ### GET /dashboard/summary (semua peran login)
 
 ```json
@@ -253,6 +259,7 @@ Spesifikasi mesin-terbaca ada di `docs/openapi.json` (dibuat dengan `python -m t
 | GET | `/shipments/{id}/measurements` | semua peran login | 2f |
 | GET | `/shipments/{id}/anomalies` | semua peran login | 2f |
 | GET | `/shipments/{id}/traceability` | semua peran login | 2f |
+| GET | `/shipments/{id}/report` | semua peran login | 2f |
 | GET | `/dashboard/summary` | semua peran login | 2f |
 | POST | `/ice-calculations` | semua peran login | 5 |
 

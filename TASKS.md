@@ -60,7 +60,7 @@ Baca `docs/ML_SPEC.md` sebelum mulai.
   - Selesai bila: "pengukuran terkini" memakai `measured_at` terbesar, bukan baris yang terakhir diterima; selisih `received_at - measured_at` dikembalikan sebagai indikator keterlambatan.
 - [x] T-42 `GET /shipments/{id}/traceability` (FR-38, FR-39): riwayat lengkap, tetap tersedia setelah pengiriman `SELESAI`.
   - Selesai bila: nama pengemudi mengikuti keputusan D-09 per peran (NFR-10).
-- [ ] T-43 Laporan dan unduhan (FR-40, FR-41, prioritas rendah) **[tunggu D-11]**. Usulan: CSV.
+- [x] T-43 Laporan dan unduhan (FR-40, FR-41, prioritas rendah) **[tunggu D-11]**. Usulan: CSV.
 - [x] T-44 Koordinat hanya dikembalikan bila ada dan valid (FR-37, prioritas rendah) **[tunggu D-22]**.
 
 ## Fase 5. Kalkulator es (M9) (dapat dikerjakan setelah T-11)
