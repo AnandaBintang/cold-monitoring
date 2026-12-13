@@ -11,6 +11,8 @@ TOKEN_TTL_HOURS = int(os.environ.get("TOKEN_TTL_HOURS", "12"))
 MODEL_PATH = os.environ.get("MODEL_PATH", "ml/models/current.joblib")
 WORKER_POLL_SECONDS = float(os.environ.get("WORKER_POLL_SECONDS", "10"))
 JOB_TIMEOUT_SECONDS = int(os.environ.get("JOB_TIMEOUT_SECONDS", "600"))
+# Zona waktu yang dipakai hanya untuk tampilan laporan CSV. Data tetap disimpan dan dilayani dalam UTC.
+REPORT_TIMEZONE = os.environ.get("REPORT_TIMEZONE", "Asia/Jakarta")
 
 
 def parse_cors_origins(raw: str) -> list[str]:

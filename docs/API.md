@@ -112,7 +112,24 @@ Parameter dan bentuk respons sama dengan riwayat, tetapi hanya pengukuran yang h
 
 Unduhan laporan pengiriman dalam CSV (keputusan A-16), `Content-Type: text/csv; charset=utf-8` dan `Content-Disposition: attachment; filename="<shipment_id>.csv"`. Parameter `format` hanya menerima `csv` (bawaan); nilai lain 422.
 
-Satu baris per pengukuran, urut `measured_at`, kolom: `shipment_id, device_id, event_id, measured_at, received_at, delay_seconds, time_flag, temperature, humidity, vibration, light_lux, latitude, longitude, label, model_version, analyzed_at`. Waktu UTC (`...Z`). Kolom `label`, `model_version`, `analyzed_at` kosong bila belum dianalisis. Nama pengemudi tidak disertakan. Teks yang berasal dari perangkat (`device_id`, `event_id`) yang diawali `=`, `+`, `-`, `@` diberi awalan `'` agar tidak dijalankan sebagai rumus di Excel. Pengukuran dibaca penuh lalu dialirkan per baris; untuk pengiriman sangat besar pertimbangkan batas waktu proxy.
+Berkas dibuat untuk dibaca orang awam di Excel atau Google Sheets (keputusan A-18). Satu baris per pengukuran, urut waktu ukur. Berkas diawali BOM UTF-8 agar simbol `°` terbaca benar. Kolom:
+
+| Kolom | Isi |
+|---|---|
+| `ID Pengiriman`, `ID Perangkat` | Pengenal pengiriman dan perangkat |
+| `Diukur pada (WIB)` | Waktu sensor mengukur, bentuk `2026-12-13 22:44:07`, tanpa pecahan detik |
+| `Diterima server pada (WIB)` | Waktu server menerima data, bentuk sama |
+| `Keterlambatan` | Selisih keduanya dalam kata, misalnya `1 jam 30 menit` atau `kurang dari 1 menit` |
+| `Suhu (°C)`, `Kelembapan (%)` | Nilai ukur; kosong bila tidak ada |
+| `Status` | `Normal`, `Anomali`, atau `Belum dianalisis` (tidak pernah dianggap Normal) |
+| `Garis lintang`, `Garis bujur` | Koordinat; kosong kecuali lengkap dan valid (A-15) |
+| `Getaran`, `Cahaya (lux)` | Nilai ukur; kosong bila tidak ada |
+| `Catatan waktu` | `Jam perangkat lebih cepat dari server` bila waktu ukur melewati waktu server melebihi toleransi |
+| `ID kejadian`, `Versi model` | Untuk penelusuran teknis |
+
+Zona waktu tampilan diatur oleh `REPORT_TIMEZONE` (bawaan `Asia/Jakarta`, tertulis WIB di judul kolom). Hanya berkas ini yang dikonversi; API lain dan database tetap UTC. Nama pengemudi tidak disertakan. Teks yang berasal dari perangkat (`ID Perangkat`, `ID kejadian`) yang diawali `=`, `+`, `-`, `@` diberi awalan `'` agar tidak dijalankan sebagai rumus. Pengukuran dibaca penuh lalu dialirkan per baris; untuk pengiriman sangat besar pertimbangkan batas waktu proxy.
+
+Pemisah kolom adalah koma. Excel dengan pengaturan regional Indonesia kadang membuka berkas bertitik-koma saja; bila semua isi masuk satu kolom, pakai Data, From Text/CSV, lalu pilih pemisah koma, atau buka lewat Google Sheets.
 
 ### GET /dashboard/summary (semua peran login)
 
