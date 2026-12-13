@@ -107,6 +107,16 @@ curl -X POST http://localhost:8000/api/v1/measurements \
 
 Respons berisi `accepted`, `duplicates`, dan `rejected` per item. `measured_at` wajib memakai zona waktu. Kontrak lengkap: [docs/API.md](docs/API.md).
 
+## Spesifikasi OpenAPI untuk front-end
+
+`docs/openapi.json` adalah spesifikasi mesin-terbaca yang bisa dipakai pembangkit klien. Setelah mengubah endpoint atau skema, buat ulang dengan:
+
+```bash
+python -m tools.export_openapi
+```
+
+Tes `tests/test_api_docs.py` gagal bila berkas itu atau indeks endpoint di `docs/API.md` tidak sinkron dengan kode.
+
 ## Pengujian
 
 ```bash

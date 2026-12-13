@@ -1,6 +1,7 @@
 from typing import Annotated, Callable
 
-from fastapi import Depends, Header, HTTPException
+from fastapi import Depends, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.db import get_session
@@ -8,19 +9,16 @@ from app.models import User
 from app.services import auth
 
 
-def _bearer(authorization: str | None) -> str | None:
-    if not authorization:
-        return None
-    scheme, _, value = authorization.partition(" ")
-    return value.strip() if scheme.lower() == "bearer" else None
+# auto_error=False: kegagalan dipetakan ke 401 berpesan umum oleh dependency di bawah.
+bearer_scheme = HTTPBearer(auto_error=False, description="Token dari POST /auth/login")
 
 
 def get_current_user(
     session: Annotated[Session, Depends(get_session)],
-    authorization: Annotated[str | None, Header()] = None,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)] = None,
 ) -> User:
     try:
-        return auth.get_user_by_token(session, _bearer(authorization))
+        return auth.get_user_by_token(session, credentials.credentials if credentials else None)
     except auth.AuthError:
         raise HTTPException(401, "Autentikasi gagal.", headers={"WWW-Authenticate": "Bearer"})
 

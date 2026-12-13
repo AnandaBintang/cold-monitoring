@@ -1,6 +1,7 @@
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -8,6 +9,8 @@ from app.db import get_session
 from app.services import ingestion
 
 router = APIRouter()
+device_key_scheme = APIKeyHeader(name="X-Device-Key", auto_error=False,
+                                 description="Kredensial perangkat dari POST /devices")
 
 
 class IngestRequest(BaseModel):
@@ -21,7 +24,7 @@ class IngestRequest(BaseModel):
 def post_measurements(
     payload: IngestRequest,
     session: Annotated[Session, Depends(get_session)],
-    x_device_key: Annotated[str | None, Header()] = None,
+    x_device_key: Annotated[str | None, Depends(device_key_scheme)] = None,
 ):
     try:
         result = ingestion.receive_batch(

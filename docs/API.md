@@ -2,7 +2,7 @@
 
 Semua jalur di bawah `/api/v1`. Format JSON. Dokumentasi interaktif otomatis: `/docs` (Swagger) dan `/openapi.json` saat server berjalan. Berkas ini mencatat keputusan kontrak yang tidak terbaca dari OpenAPI.
 
-Status: **[ada]** sudah diimplementasi dan diuji, **[rencana]** usulan SDD tabel 30, belum disepakati dengan tim perangkat dan front-end.
+Status: **[ada]** sudah diimplementasi dan diuji. Kontrak front-end (nama field kalkulator es, bentuk respons) tetap perlu dikonfirmasi dengan front-end developer sebelum dikunci.
 
 ## 1. Konvensi
 
@@ -10,7 +10,7 @@ Status: **[ada]** sudah diimplementasi dan diuji, **[rencana]** usulan SDD tabel
 - Nama field: `device_id`, `shipment_id`, `event_id`, `measured_at`, `received_at`, `temperature`, `humidity`.
 - Label deteksi di respons: `Normal` atau `Anomali`.
 - Error: `{"detail": "<pesan umum>"}`. Tidak ada detail internal.
-- Paginasi riwayat: `limit` (default 100, maks 500) dan `cursor` berbasis `measured_at` **[rencana]**.
+- Paginasi riwayat dan anomali: `limit` (default 100, maks 500) dan `cursor` keyset berbasis `measured_at` (bagian 2f).
 - Peran: `ADMINISTRATOR`, `OPERATOR`, `MANAJER`. Tabel hak akses ada di bagian 4.
 - CORS: mati secara bawaan. Dashboard di origin lain mengaktifkannya lewat `CORS_ORIGINS` (daftar origin eksplisit, tanpa wildcard). Hanya metode GET, POST, PUT dan header `Authorization`, `Content-Type` yang diizinkan; cookie lintas origin tidak dipakai karena autentikasi memakai header `Authorization`.
 
@@ -230,36 +230,34 @@ Request: `{"device_id": "IOT-001", "attached_at": "<ISO 8601 dengan zona waktu, 
 - 409: pengiriman `SELESAI`; perangkat masih terpasang aktif di pengiriman lain (dijamin indeks unik parsial, jadi dua permintaan paralel hanya satu yang menang); atau perangkat pernah terpasang di pengiriman ini (kunci primer `(shipment_id, device_id)`, satu pasangan hanya satu baris).
 - 404: pengiriman tidak ada. Audit: `device_attached`.
 
-## 3. Endpoint pengguna **[rencana]**
+## 3. Indeks endpoint **[ada]**
 
-| Metode | Jalur | Fungsi | Modul |
+Spesifikasi mesin-terbaca ada di `docs/openapi.json` (dibuat dengan `python -m tools.export_openapi`, tes memastikan berkas ini sinkron dengan kode). Tabel berikut harus memuat setiap endpoint di OpenAPI; tes memeriksanya.
+
+| Metode | Jalur | Akses | Bagian |
 |---|---|---|---|
+| POST | `/measurements` | perangkat (`X-Device-Key`) | 2 |
+| POST | `/auth/login` | publik | 2a |
+| GET | `/users` | ADMINISTRATOR | 2b |
+| POST | `/users` | ADMINISTRATOR | 2b |
+| GET | `/users/{id}` | ADMINISTRATOR | 2b |
+| PUT | `/users/{id}` | ADMINISTRATOR | 2b |
+| GET | `/devices` | ADMINISTRATOR | 2c |
+| POST | `/devices` | ADMINISTRATOR | 2c |
+| GET | `/shipments` | semua peran login | 2d |
+| POST | `/shipments` | ADMINISTRATOR, OPERATOR | 2d |
+| PUT | `/shipments/{id}` | ADMINISTRATOR, OPERATOR | 2d |
+| POST | `/shipments/{id}/close` | ADMINISTRATOR, OPERATOR | 2d |
+| POST | `/shipments/{id}/devices` | ADMINISTRATOR, OPERATOR | 2d |
+| GET | `/shipments/{id}/measurements` | semua peran login | 2f |
+| GET | `/shipments/{id}/anomalies` | semua peran login | 2f |
+| GET | `/shipments/{id}/traceability` | semua peran login | 2f |
+| GET | `/dashboard/summary` | semua peran login | 2f |
+| POST | `/ice-calculations` | semua peran login | 5 |
 
-Bentuk respons riwayat (usulan, selaraskan dengan front-end sebelum dikunci):
+Autentikasi pengguna memakai `Authorization: Bearer <token>`; perangkat memakai `X-Device-Key`. Keduanya tercatat sebagai skema keamanan di OpenAPI, jadi tombol Authorize di `/docs` bekerja.
 
-```json
-{
-  "shipment_id": "SHP-2026-001",
-  "items": [
-    {
-      "measurement_id": 101,
-      "measured_at": "2026-10-20T03:00:00Z",
-      "received_at": "2026-10-20T09:12:44Z",
-      "temperature": 3.2,
-      "humidity": 75.4,
-      "label": "Normal",
-      "model_version": "dt-0.1",
-      "analyzed_at": "2026-10-20T09:13:10Z",
-      "time_flag": "NORMAL"
-    }
-  ],
-  "next_cursor": null
-}
-```
-
-`label`, `model_version`, dan `analyzed_at` bernilai `null` bila deteksi belum selesai. Front-end menampilkan "belum dianalisis", bukan `Normal`.
-
-## 4. Hak akses **[rencana]**
+## 4. Hak akses **[ada]**
 
 | Sumber daya | ADMINISTRATOR | OPERATOR | MANAJER |
 |---|---|---|---|
@@ -269,7 +267,7 @@ Bentuk respons riwayat (usulan, selaraskan dengan front-end sebelum dikunci):
 | Kalkulator es | ya | ya | ya |
 | Nama pengemudi | terlihat | terlihat | disembunyikan (D-09) |
 
-Matriks ini mengikuti SRS FR-02; periksa SRS bila ada keraguan.
+Matriks ini mengikuti SRS FR-02 dan ditegakkan oleh `require_role` (diuji per endpoint); periksa SRS bila ada keraguan.
 
 ## 5. Kalkulator es **[ada]**
 
