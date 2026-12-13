@@ -36,7 +36,7 @@ Ini tidak bisa saya putuskan sendiri karena butuh angka atau fakta dari pihak ya
 | D-17 | Berapa rentang masukan yang wajar di kalkulator (berat maksimum, durasi maksimum, rentang suhu)? | Teknik Logistik | Mencegah masukan tidak masuk akal | Hanya berat dan durasi yang harus lebih dari nol |
 | Komoditas | Apakah "hasil laut" perlu masuk Proposal? Daftar kalkulator (Tuna, Cumi, Tongkol, Layang, Udang) berbeda dari daftar di Proposal | Tim | Konsistensi dokumen | Daftar kalkulator dipakai apa adanya |
 | Data nyata | Kapan ada data sensor nyata (uji pilot) dan siapa yang mencatat kejadian seperti pintu dibuka atau pendingin mati? | Tim perangkat keras dan Logistik | Tanpa data nyata, kinerja model tidak bisa dinilai | Hanya data sintetis |
-| T-72 | Kapan perangkat atau emulator dari tim hardware bisa diuji dengan API ini? | Tim perangkat keras | Memastikan perangkat benar-benar menandai data terkirim hanya dari `accepted` dan `duplicates`, dan mengirim ulang seluruh batch saat 503 | Belum ada uji dengan perangkat nyata |
+| T-72 | Kapan perangkat atau emulator dari tim hardware bisa diuji dengan API ini? Mohon baca `docs/DEVICE_CONTRACT.md` dulu | Tim perangkat keras | Memastikan perangkat benar-benar menandai data terkirim hanya dari `accepted` dan `duplicates`, dan mengirim ulang seluruh batch saat 503 | Klien referensi dan kontrak sudah teruji; perangkat nyata belum |
 
 Tiga keputusan teknis berikut cukup dikonfirmasi, usulan pengembang sudah berjalan: D-05 (hasil deteksi versi model lama tetap disimpan, tampilan memakai yang terbaru), D-13 (satu worker yang polling antrean job), D-18 (kalkulator dihitung di server).
 

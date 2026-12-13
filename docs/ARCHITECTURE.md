@@ -71,7 +71,7 @@ smart-cold-chain/
       models/                artefak .joblib dengan nomor versi
     migrations/              [ada] Alembic, revisi 0001
     tests/                   [ada] conftest, test_ingest
-    tools/                   [ada] seed, simulator, demo, export_openapi, create_admin, loadtest, readbench
+    tools/                   [ada] seed, simulator, demo, export_openapi, create_admin, loadtest, readbench, device_client
   frontend/                dashboard web (Vite, React, TypeScript); hanya bicara lewat API
 ```
 

@@ -18,7 +18,7 @@ Masalah yang ditangani: kapal dan armada sering melewati area tanpa jaringan, se
 | Dashboard web (`frontend/`) | Selesai untuk semua halaman; diperiksa manual, belum ada tes end-to-end |
 | Panduan deployment ([docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)) | Selesai; skrip cadangan dan nginx diuji, urutan di server Linux belum |
 | Uji beban ([docs/LOAD_TEST.md](docs/LOAD_TEST.md)) | Selesai di satu mesin; belum di server tujuan |
-| Uji dengan perangkat nyata | Belum (T-72) |
+| Uji dengan perangkat nyata (T-72) | Belum; klien referensi dan kontrak sudah siap ([docs/DEVICE_CONTRACT.md](docs/DEVICE_CONTRACT.md)) |
 
 Jumlah tes backend dan frontend bisa dilihat dengan menjalankan `pytest` (dari `backend/`) dan `npm test` (dari `frontend/`).
 
@@ -162,7 +162,7 @@ backend/        API, worker, database, ML (Python); semua perintah Python dijala
   ml/             skrip pelatihan dan evaluasi offline
   migrations/     revisi Alembic
   tests/          tes otomatis, PostgreSQL asli
-  tools/          seed, simulator, demo, export_openapi, create_admin, loadtest, readbench
+  tools/          seed, simulator, demo, export_openapi, create_admin, loadtest, readbench, device_client
 deploy/         contoh systemd, nginx, dan skrip cadangan untuk server
 frontend/       dashboard web (Vite, React, TypeScript); bicara ke backend hanya lewat API
 docs/           PRD, arsitektur, API, keputusan, spesifikasi ML, kalkulator es, openapi.json
@@ -195,6 +195,7 @@ Bila `docs/openapi.json` berubah, bangkitkan ulang tipe dengan `npm run gen:api`
 | [docs/LOAD_TEST.md](docs/LOAD_TEST.md) | Hasil uji beban penerimaan data beserta spesifikasi dan batasannya |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Deploy ke server Linux: layanan, TLS, rahasia, cadangan |
 | [docs/API.md](docs/API.md) | Kontrak endpoint dan perilaku acknowledgment |
+| [docs/DEVICE_CONTRACT.md](docs/DEVICE_CONTRACT.md) | Kontrak untuk tim perangkat keras: cara mengirim, membaca balasan, dan mencoba ulang |
 | [docs/LEMBAR_KEPUTUSAN.md](docs/LEMBAR_KEPUTUSAN.md) | Ringkasan satu halaman untuk rapat tim: keputusan yang perlu dikonfirmasi dan pertanyaan untuk tim lain |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Keputusan yang sudah ditetapkan dan yang masih terbuka |
 | [docs/ML_SPEC.md](docs/ML_SPEC.md) | Spesifikasi deteksi anomali, label, fitur, evaluasi |
