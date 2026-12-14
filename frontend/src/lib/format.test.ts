@@ -1,50 +1,51 @@
 import { describe, expect, it } from "vitest";
-import { formatDelay, formatTemp, isDelayed, localInputToIso, statusOf } from "./format";
+import { deg, formatDelay, jam, lama, localInputToIso, n1, nn, sameDay, startOfTodayIso, tgl, when } from "./format";
 
-describe("formatDelay", () => {
+// 2026-12-14 08:35 UTC = 15.35 WIB
+const T = Date.parse("2026-12-14T08:35:00Z");
+
+describe("waktu WIB", () => {
+  it("menampilkan jam dan tanggal dalam WIB, bukan zona peramban", () => {
+    expect(jam(T)).toBe("15.35");
+    expect(tgl(T)).toBe("14 Des");
+    expect(jam(Date.parse("2026-12-14T17:05:00Z"))).toBe("00.05");       // lewat tengah malam WIB
+    expect(tgl(Date.parse("2026-12-14T17:05:00Z"))).toBe("15 Des");
+  });
+  it("when: jam saja bila hari ini, bila tidak dengan tanggal", () => {
+    expect(when(T, T + 3600_000)).toBe("15.35");
+    expect(when(T, T + 2 * 86400_000)).toBe("14 Des, 15.35");
+    expect(sameDay(T, T + 60_000)).toBe(true);
+  });
+  it("awal hari ini menurut WIB, bukan UTC", () => {
+    expect(startOfTodayIso(T)).toBe("2026-12-13T17:00:00.000Z");
+    expect(startOfTodayIso(Date.parse("2026-12-14T18:00:00Z"))).toBe("2026-12-14T17:00:00.000Z");
+  });
+});
+
+describe("lama dan formatDelay", () => {
   it("menulis jam dan menit", () => {
+    expect(lama(5400_000)).toBe("1 jam 30 menit");
+    expect(lama(6 * 3600_000)).toBe("6 jam");
+    expect(lama(20_000)).toBe("kurang dari 1 menit");
     expect(formatDelay(5410)).toBe("1 jam 30 menit");
-    expect(formatDelay(6 * 3600)).toBe("6 jam");
-    expect(formatDelay(125)).toBe("2 menit");
-  });
-  it("menangani nilai kecil dan hari", () => {
-    expect(formatDelay(3)).toBe("kurang dari 1 menit");
-    expect(formatDelay(-5)).toBe("kurang dari 1 menit");
     expect(formatDelay(2 * 86400 + 3600)).toBe("2 hari 1 jam");
+    expect(formatDelay(-5)).toBe("kurang dari 1 menit");
   });
 });
 
-describe("isDelayed", () => {
-  it("menandai data lebih dari 5 menit sebagai tertunda", () => {
-    expect(isDelayed(299)).toBe(false);
-    expect(isDelayed(301)).toBe(true);
+describe("angka", () => {
+  it("memakai koma desimal dan tanda minus sungguhan, dan menangani kosong", () => {
+    expect(n1(3.25)).toBe("3,3");
+    expect(n1(-18)).toBe("−18,0");
+    expect(nn(8)).toBe("8");
+    expect(nn(-25)).toBe("−25");
+    expect(nn(2.5)).toBe("2,5");
+    expect(deg(null)).toBe("–");
+    expect(deg(5)).toBe("5,0 °C");
   });
-});
-
-describe("statusOf", () => {
-  it("memberi teks untuk setiap keadaan, termasuk belum dianalisis", () => {
-    expect(statusOf({ label: "Anomali" })).toEqual({ kind: "anomaly", text: "Anomali" });
-    expect(statusOf({ label: "Normal" })).toEqual({ kind: "normal", text: "Normal" });
-    expect(statusOf({ label: null })).toEqual({ kind: "pending", text: "Belum dianalisis" });
-    expect(statusOf(undefined).text).toBe("Belum dianalisis");   // tidak pernah dianggap Normal
-  });
-});
-
-describe("formatTemp dan localInputToIso", () => {
-  it("memformat suhu dan menolak nilai kosong", () => {
-    expect(formatTemp(3.2)).toBe("3.20 °C");
-    expect(formatTemp(null)).toBe("-");
+  it("localInputToIso menolak nilai kosong atau rusak", () => {
     expect(localInputToIso("")).toBeUndefined();
     expect(localInputToIso("bukan tanggal")).toBeUndefined();
     expect(localInputToIso("2026-12-06T10:00")).toMatch(/Z$/);
-  });
-});
-
-describe("formatDateTime", () => {
-  it("memformat waktu UTC dengan zona dan menolak nilai kosong atau rusak", async () => {
-    const { formatDateTime } = await import("./format");
-    expect(formatDateTime("2026-12-06T09:30:10Z")).toMatch(/2026/);
-    expect(formatDateTime(null)).toBe("-");
-    expect(formatDateTime("bukan waktu")).toBe("-");
   });
 });

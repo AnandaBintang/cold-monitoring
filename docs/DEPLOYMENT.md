@@ -81,7 +81,7 @@ sudo -u coldchain bash -c 'set -a; . /etc/coldchain/backend.env; set +a; .venv/b
 
 Perintah kedua meminta kata sandi lewat *prompt* (minimal 8 karakter). **Jangan memakai `tools.seed` di server sungguhan**: ia membuat admin dengan kata sandi bawaan `ganti-saya` dan data demo.
 
-Setelah masuk ke dashboard, buat akun Operator dan Manajer lewat halaman Administrasi, lalu daftarkan perangkat. Kredensial perangkat hanya tampil sekali saat registrasi.
+Setelah masuk ke dashboard, buat akun Operator dan Manajer lewat halaman Pengaturan, lalu daftarkan perangkat. Kredensial perangkat hanya tampil sekali saat registrasi.
 
 ## 7. Model deteksi
 
@@ -163,7 +163,7 @@ curl -s -o /dev/null -w '%{http_code}\n' https://cold.example.id/api/v1/dashboar
 curl -s -o /dev/null -w '%{http_code}\n' https://cold.example.id/docs                         # tidak boleh menampilkan dokumentasi API
 ```
 
-Lalu: masuk sebagai Administrator, daftarkan satu perangkat, kirim satu pengukuran dengan `X-Device-Key`, dan pastikan statusnya berubah dari "Belum dianalisis" menjadi Normal atau Anomali dalam kurang dari semenit (NFR-04).
+Lalu: masuk sebagai Administrator, daftarkan satu perangkat, kirim satu pengukuran dengan `X-Device-Key`, dan pastikan statusnya berubah dari "Sedang diperiksa" menjadi "Aman" atau "Perlu dicek" (Normal atau Anomali di API) dalam kurang dari semenit (NFR-04).
 
 Tidak ada *endpoint* kesehatan khusus; kode 401 dari ringkasan dashboard dipakai sebagai tanda API hidup.
 

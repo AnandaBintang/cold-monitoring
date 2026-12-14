@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
-import { Card, ErrorBox, Field } from "../components/ui";
+import { LOGO } from "../components/Layout";
+import { ErrorBox, Field } from "../components/ui";
 
 export function LoginPage() {
   const { user, login } = useAuth();
@@ -12,7 +13,6 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const from = (location.state as { from?: string } | null)?.from ?? "/";
-
   if (user) return <Navigate to={from} replace />;
 
   async function submit(e: FormEvent) {
@@ -26,20 +26,25 @@ export function LoginPage() {
 
   return (
     <div className="login">
-      <h1>Smart Cold Chain Monitoring</h1>
-      <p className="muted">Masuk untuk memantau pengiriman.</p>
-      <Card>
-        <form className="stack" onSubmit={submit}>
-          <Field label="Username">
-            <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required autoFocus />
+      <div className="wrap">
+        <div className="brand">{LOGO}<span>Smart Cold Chain<small>Pemantauan suhu pengiriman</small></span></div>
+        <div style={{ display: "grid", gap: 8 }}>
+          <h1>Pantau suhu barang dingin selama perjalanan</h1>
+          <p className="muted">Untuk vaksin, daging, susu, dan barang lain yang rusak bila terlalu panas atau terlalu dingin.</p>
+        </div>
+        <form className="panel form" onSubmit={submit}>
+          <h2>Masuk</h2>
+          <Field label="Username" htmlFor="l-user">
+            <input id="l-user" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required autoFocus />
           </Field>
-          <Field label="Kata sandi">
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+          <Field label="Kata sandi" htmlFor="l-pw">
+            <input id="l-pw" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
           </Field>
           <ErrorBox message={error} />
-          <button className="btn" disabled={busy}>{busy ? "Memeriksa..." : "Masuk"}</button>
+          <button className="btn solid" disabled={busy}>{busy ? "Memeriksa..." : "Masuk"}</button>
         </form>
-      </Card>
+        <p className="muted small">Akun dibuat oleh Administrator. Lupa kata sandi: hubungi Administrator.</p>
+      </div>
     </div>
   );
 }

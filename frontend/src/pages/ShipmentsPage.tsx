@@ -1,129 +1,100 @@
-import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
-import { api, errorMessage } from "../api/client";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
-import { Card, ErrorBox, Field, Loading } from "../components/ui";
-import { formatDateTime } from "../lib/format";
+import { Chip, ErrorBox, Gauge, Loading } from "../components/ui";
+import { useDemo } from "../lib/demo";
+import { countEpisodes, isLate, statusOf, type Card, type Kind } from "../lib/domain";
+import { jam, lama, n1, startOfTodayIso, toMs } from "../lib/format";
 import { unwrap } from "../lib/unwrap";
 import { useAsync } from "../lib/useAsync";
 
+const ORDER: Record<Kind, number> = { alert: 0, quiet: 1, wait: 2, safe: 3, none: 4, done: 5 };
+const ICON_BAD = (
+  <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M17 3 32 30H2Z" fill="currentColor" /><path d="M17 13v8" stroke="var(--surface)" strokeWidth="3" strokeLinecap="round" /><circle cx="17" cy="25.5" r="1.8" fill="var(--surface)" /></svg>
+);
+const ICON_OK = (
+  <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="currentColor" /><path d="m10 17.5 5 5 9-10" fill="none" stroke="var(--surface)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+);
+
 export function ShipmentsPage() {
   const { hasRole } = useAuth();
-  const canWrite = hasRole("ADMINISTRATOR", "OPERATOR");
-  const [status, setStatus] = useState<"" | "AKTIF" | "SELESAI">("");
-  const list = useAsync(async () => unwrap(await api.GET("/api/v1/shipments", {
-    params: { query: { status: status || undefined } } })), [status]);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const navigate = useNavigate();
+  const [tab, setTab] = useState<"AKTIF" | "SELESAI">("AKTIF");
+  const active = useAsync(async () => unwrap(await api.GET("/api/v1/dashboard/summary", { params: { query: { status: "AKTIF" } } })), [], 30_000);
+  const done = useAsync(async () => unwrap(await api.GET("/api/v1/dashboard/summary", { params: { query: { status: "SELESAI" } } })), [], 60_000);
+  const shown = (tab === "AKTIF" ? active.data : done.data)?.shipments ?? [];
+  const states = (active.data?.shipments ?? []).map((c) => statusOf(c, c.last_measurement));
+  const bad = states.filter((s) => s.k === "alert").length;
+  const quiet = states.filter((s) => s.k === "quiet").length;
+  const sorted = [...shown].sort((a, b) => ORDER[statusOf(a, a.last_measurement).k] - ORDER[statusOf(b, b.last_measurement).k]);
 
   return (
     <>
-      <div className="page-head">
-        <div><h1>Pengiriman</h1><p className="muted">Daftar pengiriman, pemasangan perangkat, dan penutupan.</p></div>
-        <Field label="Status">
-          <select value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
-            <option value="">Semua</option><option value="AKTIF">Aktif</option><option value="SELESAI">Selesai</option>
-          </select>
-        </Field>
-      </div>
-      {message && <div className={`alert ${message.ok ? "alert-ok" : "alert-error"}`} role="status">{message.text}</div>}
-      {canWrite && <CreateShipment onDone={(m) => { setMessage(m); list.reload(); }} />}
-      <ErrorBox message={list.error} />
-      {list.loading && !list.data && <Loading />}
-      {list.data && (
-        <Card title={`Daftar (${list.data.length})`}>
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>ID</th><th>Komoditas</th><th>Rute</th><th>Pengemudi</th><th>Status</th><th>Dibuat</th><th>Aksi</th></tr></thead>
-              <tbody>
-                {list.data.map((s) => (
-                  <tr key={s.shipment_id}>
-                    <td><Link to={`/shipments/${s.shipment_id}`}>{s.shipment_id}</Link></td>
-                    <td>{s.commodity_type}</td>
-                    <td>{s.origin ?? "?"} → {s.destination ?? "?"}</td>
-                    <td>{s.driver_name ?? "-"}</td>
-                    <td>{s.status === "AKTIF" ? "Aktif" : "Selesai"}</td>
-                    <td>{formatDateTime(s.created_at)}</td>
-                    <td>{canWrite && s.status === "AKTIF" && <RowActions id={s.shipment_id} onDone={(m) => { setMessage(m); list.reload(); }} />}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      {active.data && (
+        <div className={`banner ${bad ? "alert" : ""}`} data-tour="banner">
+          {bad ? ICON_BAD : ICON_OK}
+          <div>
+            {bad
+              ? <><b>{bad} pengiriman perlu dicek sekarang</b><span>Suhunya di luar batas aman. Hubungi sopir atau petugas gudang.</span></>
+              : <><b>Semua pengiriman dalam batas aman</b><span>{quiet ? `${quiet} pengiriman belum mengirim kabar baru, kemungkinan sedang tanpa sinyal.` : "Tidak ada yang perlu Anda lakukan sekarang."}</span></>}
           </div>
-          {list.data.length === 0 && <p className="muted">Belum ada pengiriman.</p>}
-        </Card>
+        </div>
       )}
+      <div className="headrow">
+        <h1>Pengiriman</h1>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <div className="tabs">
+            <button aria-pressed={tab === "AKTIF"} onClick={() => setTab("AKTIF")}>Dalam perjalanan ({active.data?.shipments.length ?? 0})</button>
+            <button aria-pressed={tab === "SELESAI"} onClick={() => setTab("SELESAI")}>Sudah sampai ({done.data?.shipments.length ?? 0})</button>
+          </div>
+          {hasRole("ADMINISTRATOR", "OPERATOR") && <button className="btn solid sm" onClick={() => navigate("/shipments/new")}>+ Pengiriman baru</button>}
+        </div>
+      </div>
+      <ErrorBox message={active.error ?? done.error} />
+      {active.loading && !active.data && <Loading />}
+      <div className="list">
+        {sorted.map((c, i) => <ShipCard key={c.shipment_id} c={c} first={i === 0} onOpen={() => navigate(`/shipments/${c.shipment_id}`)} />)}
+        {active.data && sorted.length === 0 && <div className="panel muted">Belum ada pengiriman di sini.</div>}
+      </div>
     </>
   );
 }
 
-type Done = (m: { ok: boolean; text: string }) => void;
+function ShipCard({ c, first, onOpen }: { c: Card; first: boolean; onOpen: () => void }) {
+  const demoShipment = useDemo().shipmentId;
+  const last = c.last_measurement;
+  const st = statusOf(c, last);
+  // Kejadian hari ini diambil dari log anomali pengiriman ini; hanya untuk yang masih berjalan.
+  const today = useAsync(async () => {
+    if (c.status !== "AKTIF" || !c.anomaly_count) return 0;
+    const page = unwrap(await api.GET("/api/v1/shipments/{shipment_id}/anomalies", {
+      params: { path: { shipment_id: c.shipment_id }, query: { from: startOfTodayIso(), limit: 200 } } }));
+    return countEpisodes(page.items.map((m) => toMs(m.measured_at)));
+  }, [c.shipment_id, c.anomaly_count, c.status]);
 
-function CreateShipment({ onDone }: { onDone: Done }) {
-  const [form, setForm] = useState({ commodity_type: "", origin: "", destination: "", driver_name: "", temp_min_c: "", temp_max_c: "" });
-  const [busy, setBusy] = useState(false);
-  const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    const num = (v: string) => (v === "" ? null : Number(v));
-    const { data, error } = await api.POST("/api/v1/shipments", { body: {
-      commodity_type: form.commodity_type, origin: form.origin || null, destination: form.destination || null,
-      driver_name: form.driver_name || null, temp_min_c: num(form.temp_min_c), temp_max_c: num(form.temp_max_c) } });
-    setBusy(false);
-    if (data) {
-      setForm({ commodity_type: "", origin: "", destination: "", driver_name: "", temp_min_c: "", temp_max_c: "" });
-      onDone({ ok: true, text: `Pengiriman ${data.shipment_id} dibuat.` });
-    } else onDone({ ok: false, text: errorMessage(error) });
-  }
+  let note: JSX.Element | null = null;
+  if (st.k === "quiet" && last) note = <div className="ship-note q">Data terakhir masuk {lama(Date.now() - toMs(last.received_at))} lalu. Mungkin sedang tanpa sinyal.</div>;
+  else if (st.k === "alert") note = <div className="ship-note">Suhu terakhir di luar batas aman.</div>;
+  else if (today.data && c.status === "AKTIF") note = <div className="ship-note">Suhu sempat bermasalah {today.data} kali hari ini.</div>;
 
   return (
-    <Card title="Buat pengiriman">
-      <form className="inline" onSubmit={submit}>
-        <Field label="Komoditas"><input value={form.commodity_type} onChange={set("commodity_type")} required /></Field>
-        <Field label="Asal"><input value={form.origin} onChange={set("origin")} /></Field>
-        <Field label="Tujuan"><input value={form.destination} onChange={set("destination")} /></Field>
-        <Field label="Pengemudi"><input value={form.driver_name} onChange={set("driver_name")} /></Field>
-        <Field label="Suhu min (°C)"><input type="number" step="0.01" value={form.temp_min_c} onChange={set("temp_min_c")} /></Field>
-        <Field label="Suhu maks (°C)"><input type="number" step="0.01" value={form.temp_max_c} onChange={set("temp_max_c")} /></Field>
-        <button className="btn" disabled={busy}>Buat</button>
-      </form>
-    </Card>
-  );
-}
-
-function RowActions({ id, onDone }: { id: string; onDone: Done }) {
-  const [attach, setAttach] = useState(false);
-  const [deviceId, setDeviceId] = useState("");
-
-  async function close() {
-    if (!window.confirm(`Tutup pengiriman ${id}? Perangkat akan dilepas dan data pengiriman tidak bisa diubah lagi.`)) return;
-    const { data, error } = await api.POST("/api/v1/shipments/{shipment_id}/close", { params: { path: { shipment_id: id } } });
-    onDone(data ? { ok: true, text: `Pengiriman ${id} ditutup.` } : { ok: false, text: errorMessage(error) });
-  }
-
-  async function submitAttach(e: FormEvent) {
-    e.preventDefault();
-    const { data, error } = await api.POST("/api/v1/shipments/{shipment_id}/devices", {
-      params: { path: { shipment_id: id } }, body: { device_id: deviceId } });
-    if (data) { setAttach(false); setDeviceId(""); }
-    onDone(data ? { ok: true, text: `Perangkat ${deviceId} dipasang pada ${id}.` } : { ok: false, text: errorMessage(error) });
-  }
-
-  return (
-    <div className="card-actions">
-      {attach ? (
-        <form className="inline" onSubmit={submitAttach}>
-          <input aria-label="Device ID" placeholder="Device ID" value={deviceId} onChange={(e) => setDeviceId(e.target.value)} required />
-          <button className="btn">Pasang</button>
-          <button type="button" className="btn btn-quiet" onClick={() => setAttach(false)}>Batal</button>
-        </form>
-      ) : (
-        <>
-          <button className="btn btn-quiet" onClick={() => setAttach(true)}>Pasang perangkat</button>
-          <button className="btn btn-danger" onClick={close}>Tutup</button>
-        </>
-      )}
+    <div className="ship" role="link" tabIndex={0} aria-label={`Buka pengiriman ${c.shipment_id}, ${c.commodity_type}`}
+         onClick={onOpen} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(); } }}
+         data-tour={first ? "card" : undefined} data-tour-id={c.shipment_id === demoShipment ? "demo-card" : `card-${c.shipment_id}`}>
+      <div className={`ship-temp ${st.k}`}><span className="big">{last ? n1(last.temperature) : "–"}<small>°C</small></span><span className="cap">suhu terakhir</span></div>
+      <div className="ship-body">
+        <div className="ship-top"><h3>{c.commodity_type}</h3><span data-tour={first ? "chip" : undefined}><Chip st={st} /></span></div>
+        <div className="ship-route">{c.origin ?? "?"} → {c.destination ?? "?"} · <span className="id">{c.shipment_id}</span></div>
+        {last && <Gauge tmin={c.temp_min_c} tmax={c.temp_max_c} t={last.temperature} k={st.k} />}
+        {last && (
+          <div className="ship-time" data-tour={first ? "time" : undefined}>
+            Diukur pukul <b>{jam(toMs(last.measured_at))}</b>, masuk sistem pukul <b>{jam(toMs(last.received_at))}</b>
+            {isLate(last) && <> <span className="muted">(tertahan {lama(last.delay_seconds * 1000)})</span></>}
+          </div>
+        )}
+        {note}
+      </div>
     </div>
   );
 }

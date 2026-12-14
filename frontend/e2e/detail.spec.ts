@@ -5,43 +5,55 @@ import { login } from "./helpers";
 
 const shipment = () => process.env.E2E_SHIPMENT as string;
 
-test("dashboard menampilkan pengiriman demo dengan jumlah anomali", async ({ page }) => {
+test("daftar pengiriman: banner, kartu dengan suhu, status teks, dan dua jam berbeda", async ({ page }) => {
   await login(page, OPERATOR.username, OPERATOR.password);
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
-  const card = page.locator(".card").filter({ has: page.getByRole("link", { name: shipment(), exact: true }) });
-  await expect(card.getByText("Anomali tercatat:")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pengiriman", exact: true })).toBeVisible();
+  const card = page.getByRole("link", { name: new RegExp(`Buka pengiriman ${shipment()}`) });
+  await expect(card).toBeVisible();
+  await expect(card.locator(".chip")).toHaveText(/Aman|Perlu dicek|Belum ada kabar|Sedang diperiksa/);
+  await expect(card.getByText(/Diukur pukul/)).toContainText("masuk sistem pukul");
+  await expect(page.locator(".banner")).toContainText(/dalam batas aman|perlu dicek sekarang/);
 });
 
-test("detail pengiriman: grafik, peta, tabel dengan dua label waktu, status berupa teks", async ({ page }) => {
+test("detail pengiriman: grafik dengan segitiga anomali, kejadian, dua label waktu", async ({ page }) => {
   await login(page, OPERATOR.username, OPERATOR.password);
   await page.goto(`/shipments/${shipment()}`);
-  await expect(page.getByRole("heading", { name: shipment() })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Grafik suhu" })).toBeVisible();
-  await expect(page.locator(".recharts-surface").first()).toBeVisible();
-  // Data demo tidak membawa GPS (opsional, A-25), jadi peta menampilkan keterangan kosong, bukan peta.
-  await expect(page.getByText("Belum ada data lokasi dari perangkat")).toBeVisible();
-  const table = page.getByRole("table").last();
-  await expect(table.getByRole("columnheader", { name: /Diukur pada/ })).toBeVisible();
-  await expect(table.getByRole("columnheader", { name: /Diterima server pada/ })).toBeVisible();
-  // Status tidak hanya warna: teks Normal dan Anomali sama-sama ada (skenario demo menyuntikkan lonjakan suhu).
-  await expect(table.getByText("Normal").first()).toBeVisible();
-  await expect(table.getByText("Anomali").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Suhu selama perjalanan" })).toBeVisible();
+  await expect(page.getByRole("img", { name: /Grafik suhu/ })).toBeVisible();
+  // Skenario demo menyuntikkan lonjakan suhu: ada titik Anomali (segitiga) dan kejadian bertulis.
+  await expect(page.locator("polygon.c-bad").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kejadian" })).toBeVisible();
+  await expect(page.locator(".ev").first()).toContainText("Data ini baru masuk");
+  // Rentang waktu bisa diganti.
+  await page.getByRole("button", { name: "6 jam" }).click();
+  await expect(page.getByRole("button", { name: "6 jam" })).toHaveAttribute("aria-pressed", "true");
+  // Tabel: dua label waktu, status berupa teks.
+  await page.getByText(/Semua catatan suhu/).click();
+  const table = page.getByRole("table");
+  await expect(table.getByRole("columnheader", { name: "Diukur" })).toBeVisible();
+  await expect(table.getByRole("columnheader", { name: "Masuk sistem" })).toBeVisible();
+  await page.getByRole("button", { name: "Semua", exact: true }).click();
+  await expect(table.getByText("Di luar batas").first()).toBeVisible();
+  await expect(table.getByText("Aman").first()).toBeVisible();
+  // Tooltip grafik berisi dua jam.
+  const svg = page.getByRole("img", { name: /Grafik suhu/ });
+  const box = (await svg.boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.5);
+  await expect(page.locator(".tip")).toContainText("Masuk sistem pukul");
 });
 
-test("log anomali hanya memuat baris Anomali", async ({ page }) => {
-  await login(page, OPERATOR.username, OPERATOR.password);
-  await page.goto(`/shipments/${shipment()}/anomalies`);
-  const rows = page.getByRole("table").getByRole("row");
-  await expect(rows.nth(1)).toBeVisible();
-  await expect(page.getByRole("table").getByText("Normal", { exact: true })).toHaveCount(0);
-});
-
-test("unduh CSV: berkas terbaca orang awam (BOM, judul Indonesia, waktu WIB, status teks)", async ({ page }) => {
+test("laporan: ringkasan, kejadian, riwayat kiriman alat, dan unduh CSV yang terbaca orang awam", async ({ page }) => {
   await login(page, MANAJER.username, MANAJER.password);
-  await page.goto(`/shipments/${shipment()}`);
+  await page.getByRole("link", { name: "Laporan" }).click();
+  await page.getByRole("button", { name: new RegExp(shipment()) }).click();
+  await expect(page.getByText(/catatan suhu dari/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kejadian selama perjalanan" })).toBeVisible();
+  await page.getByText(/Riwayat pengiriman data dari alat/).click();
+  await expect(page.getByRole("columnheader", { name: "Dobel" })).toBeVisible();
+
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByRole("button", { name: "Unduh laporan CSV" }).click(),
+    page.getByRole("button", { name: "Unduh laporan (CSV)" }).click(),
   ]);
   expect(download.suggestedFilename()).toBe(`${shipment()}.csv`);
   const text = await readFile((await download.path())!, "utf8");
@@ -52,4 +64,10 @@ test("unduh CSV: berkas terbaca orang awam (BOM, judul Indonesia, waktu WIB, sta
   expect(first).toMatch(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/);
   expect(text).toMatch(/,(Normal|Anomali),/);
   expect(text).not.toMatch(/pengemudi/i);
+});
+
+test("nomor pengiriman yang salah di Laporan dijawab dengan pesan, bukan halaman kosong", async ({ page }) => {
+  await login(page, OPERATOR.username, OPERATOR.password);
+  await page.goto("/report?id=SHP-0-0");
+  await expect(page.getByText("tidak ditemukan")).toBeVisible();
 });

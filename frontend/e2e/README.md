@@ -27,8 +27,8 @@ Variabel opsional: `E2E_DATABASE_URL` (nama database wajib berakhiran `_e2e`; **
 
 ## Yang dicakup
 
-Login gagal dan berhasil, pengalihan ke halaman tujuan, keluar; pembatasan peran Manajer (menu dan URL langsung); pendaftaran perangkat dengan kredensial sekali tampil; membuat pengiriman, memasang perangkat, menutup (dialog konfirmasi ditolak lalu diterima); dashboard; detail pengiriman (grafik, dua label waktu, status berupa teks); log anomali; unduh CSV (BOM, judul Indonesia, waktu WIB); kalkulator es.
+Login gagal dan berhasil, pengalihan ke halaman tujuan, keluar; pembatasan peran (Manajer tanpa Pengaturan, tanpa tombol buat, tanpa tanda sampai, tanpa nama sopir; Mode demo hanya Administrator); mendaftarkan alat dengan kunci sekali tampil, membuat pengiriman dengan alat, mengubah, menandai sampai (batal lalu konfirmasi), menonaktifkan alat dan riwayat aktivitas; daftar pengiriman dengan banner dan kartu; detail (grafik dengan segitiga anomali, kejadian, ganti rentang, tabel dengan dua label waktu, tooltip); laporan (ringkasan, riwayat kiriman alat, unduh CSV); kalkulator es; Mode demo terhadap API sungguhan (tersimpan, dobel, rusak, alat palsu); panduan pengguna baru.
 
 ## Belum dicakup
 
-Peta jalur GPS (data demo tidak membawa koordinat), paginasi "Muat lebih banyak", filter rentang waktu, penonaktifan pengguna, dan peramban selain Chromium.
+Peta jalur GPS (data demo tidak membawa koordinat), filter rentang waktu khusus, penonaktifan pengguna, skenario panduan terpandu sampai akhir, dan peramban selain Chromium.

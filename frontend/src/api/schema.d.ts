@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/v1/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Audit Logs
+         * @description Aktivitas terbaru lebih dulu. Hanya baca; rahasia tidak pernah dicatat.
+         */
+        get: operations["list_audit_logs_api_v1_audit_logs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -50,6 +70,23 @@ export interface paths {
         put?: never;
         /** Register Device */
         post: operations["register_device_api_v1_devices_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/devices/{device_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Device */
+        put: operations["update_device_api_v1_devices__device_id__put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -115,7 +152,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Get Shipment */
+        get: operations["get_shipment_api_v1_shipments__shipment_id__get"];
         /** Update Shipment */
         put: operations["update_shipment_api_v1_shipments__shipment_id__put"];
         post?: never;
@@ -210,6 +248,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/shipments/{shipment_id}/syncs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Syncs
+         * @description Riwayat kiriman data dari perangkat yang terpasang pada pengiriman ini (terbaru dulu).
+         */
+        get: operations["list_syncs_api_v1_shipments__shipment_id__syncs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/shipments/{shipment_id}/traceability": {
         parameters: {
             query?: never;
@@ -288,6 +346,26 @@ export interface components {
             /** Shipment Id */
             shipment_id: string;
         };
+        /** AuditLogOut */
+        AuditLogOut: {
+            /** Action */
+            action: string;
+            /** Actor Name */
+            actor_name: string | null;
+            /** Actor Type */
+            actor_type: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Entity */
+            entity: string;
+            /** Entity Id */
+            entity_id: string | null;
+            /** Id */
+            id: number;
+        };
         /** DashboardSummary */
         DashboardSummary: {
             /** Active Shipments */
@@ -320,6 +398,8 @@ export interface components {
         };
         /** DeviceCreated */
         DeviceCreated: {
+            /** Active Shipment Id */
+            active_shipment_id?: string | null;
             /** Credential */
             credential: string;
             /** Description */
@@ -336,6 +416,8 @@ export interface components {
         };
         /** DeviceOut */
         DeviceOut: {
+            /** Active Shipment Id */
+            active_shipment_id?: string | null;
             /** Description */
             description: string | null;
             /** Device Id */
@@ -347,6 +429,11 @@ export interface components {
              * Format: date-time
              */
             registered_at: string;
+        };
+        /** DeviceUpdate */
+        DeviceUpdate: {
+            /** Is Active */
+            is_active: boolean;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -499,6 +586,8 @@ export interface components {
         ShipmentCard: {
             /** Anomaly Count */
             anomaly_count: number;
+            /** Closed At */
+            closed_at: string | null;
             /** Commodity Type */
             commodity_type: string;
             /** Destination */
@@ -508,6 +597,12 @@ export interface components {
             origin: string | null;
             /** Shipment Id */
             shipment_id: string;
+            /** Status */
+            status: string;
+            /** Temp Max C */
+            temp_max_c: number | null;
+            /** Temp Min C */
+            temp_min_c: number | null;
         };
         /** ShipmentCreate */
         ShipmentCreate: {
@@ -523,6 +618,34 @@ export interface components {
             temp_max_c?: number | string | null;
             /** Temp Min C */
             temp_min_c?: number | string | null;
+        };
+        /** ShipmentDetail */
+        ShipmentDetail: {
+            /** Closed At */
+            closed_at: string | null;
+            /** Commodity Type */
+            commodity_type: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Destination */
+            destination: string | null;
+            /** Devices */
+            devices: components["schemas"]["AttachmentOut"][];
+            /** Driver Name */
+            driver_name: string | null;
+            /** Origin */
+            origin: string | null;
+            /** Shipment Id */
+            shipment_id: string;
+            /** Status */
+            status: string;
+            /** Temp Max C */
+            temp_max_c: number | null;
+            /** Temp Min C */
+            temp_min_c: number | null;
         };
         /** ShipmentOut */
         ShipmentOut: {
@@ -567,6 +690,24 @@ export interface components {
             temp_max_c?: number | string | null;
             /** Temp Min C */
             temp_min_c?: number | string | null;
+        };
+        /** SyncLogOut */
+        SyncLogOut: {
+            /** Device Id */
+            device_id: string;
+            /** Items Accepted */
+            items_accepted: number;
+            /** Items Duplicate */
+            items_duplicate: number;
+            /** Items Rejected */
+            items_rejected: number;
+            /** Items Total */
+            items_total: number;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
         };
         /** Traceability */
         Traceability: {
@@ -671,6 +812,37 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_audit_logs_api_v1_audit_logs_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditLogOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     login_api_v1_auth_login_post: {
         parameters: {
             query?: never;
@@ -706,7 +878,9 @@ export interface operations {
     };
     get_summary_api_v1_dashboard_summary_get: {
         parameters: {
-            query?: never;
+            query?: {
+                status?: "AKTIF" | "SELESAI";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -720,6 +894,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DashboardSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -764,6 +947,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeviceCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_device_api_v1_devices__device_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceOut"];
                 };
             };
             /** @description Validation Error */
@@ -894,6 +1112,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShipmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_shipment_api_v1_shipments__shipment_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipmentDetail"];
                 };
             };
             /** @description Validation Error */
@@ -1100,6 +1349,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_syncs_api_v1_shipments__shipment_id__syncs_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncLogOut"][];
                 };
             };
             /** @description Validation Error */

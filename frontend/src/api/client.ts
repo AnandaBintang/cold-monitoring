@@ -58,3 +58,6 @@ export async function downloadFile(path: string, filename: string): Promise<void
   a.remove();
   URL.revokeObjectURL(url);
 }
+
+/** Alamat dasar API (kosong = origin yang sama). Dipakai untuk permintaan yang bukan dari pengguna login. */
+export const apiBase = (): string => BASE_URL;

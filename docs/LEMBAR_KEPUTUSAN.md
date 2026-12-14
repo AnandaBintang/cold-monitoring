@@ -20,6 +20,9 @@ Semuanya dipilih oleh satu anggota tim (Ananda Bintang) pada 14 Desember 2026, s
 | A-26 | Label model berasal dari aturan batas suhu per komoditas dari Teknik Logistik | Tim ML dan Teknik Logistik | Bila label ahli atau data pilot: butuh data nyata dan waktu orang | |
 | A-17 | Dashboard di repository ini, folder `frontend/` (Vite, React, TypeScript) | Tim | Bila dipisah repository: pindahkan folder, kontrak API tetap sama | |
 | A-18 | Laporan CSV untuk orang awam: judul Indonesia, waktu WIB, keterlambatan dalam kata | Tim | Format bisa diubah tanpa menyentuh data | |
+| A-27 | Tes end-to-end memakai Playwright (dev dependency, unduhan Chromium sekitar 590 MB di komputer pengembang) | Tim | Tanpa tes ini alur login, peran, dan unduhan hanya diuji manual | |
+| A-28 | Di tampilan, `Normal` bernama "Aman" dan `Anomali` bernama "Perlu dicek", mengikuti prototipe tim; API dan model tidak berubah | Tim | Bila ingin tetap Normal/Anomali: ganti teks di satu berkas (`lib/domain.ts` dan `components/ui.tsx`) | |
+| A-29 | Mode demo (Admin) mengirim data sungguhan lewat alat contoh; font dipasang dari paket, tanpa Google Fonts | Tim | Bila Mode demo tidak diinginkan di produksi: sembunyikan tombolnya lewat satu pengaturan build | |
 | A-06 | `measured_at` tanpa zona waktu ditolak per item | Tim perangkat keras | Bila perangkat tidak bisa menyertakan zona: perlu aturan baru | |
 
 Catatan tentang A-26: karena label dibuat dari aturan, model hanya akan mempelajari aturan itu. Laporan tidak boleh menyebut model "lebih pintar" dari aturan, dan metrik dari data sintetis tidak boleh dilaporkan sebagai kinerja.

@@ -78,6 +78,7 @@ Kode dashboard tidak ditulis agent sebelum pemilik dan teknologinya ditetapkan. 
 - [x] T-60 CORS terkonfigurasi lewat environment (`CORS_ORIGINS`), tanpa wildcard di konfigurasi produksi.
 - [x] T-61 Ekspor OpenAPI (`/openapi.json`) dan pastikan `docs/API.md` selaras untuk front-end developer.
 - [x] T-62 Folder `frontend/` terpisah, tidak mengimpor kode `app/`, bicara hanya lewat API. Halaman sesuai SDD bab 6: dashboard, riwayat pengiriman, log anomali, administrasi, kalkulator es. Label waktu selalu "diukur pada" dan "diterima server pada"; status `Normal` dan `Anomali` dengan teks, bukan warna saja (NFR-13); bahasa antarmuka Indonesia (NFR-14).
+  - Desain ulang (A-28, A-29): tampilan mengikuti prototipe tim. Daftar kartu dengan indikator batas suhu, detail dengan grafik SVG dan kejadian bertulis, formulir pengiriman, laporan, pengaturan (pengguna, alat, riwayat aktivitas), panduan 9 langkah, dan Mode demo terhadap API sungguhan. Backend menambah `PUT /devices/{id}`, `GET /audit-logs`, `GET /shipments/{id}`, `GET /shipments/{id}/syncs`, dan parameter `status` pada ringkasan dashboard.
 
 ## Fase 7. Pengerasan dan penyerahan
 

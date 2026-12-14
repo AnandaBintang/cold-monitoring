@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "../auth/AuthContext";
 import { RequireAuth, RequireRole } from "./Layout";
-import { StatusBadge } from "./ui";
+import { Chip } from "./ui";
 
 function setSession(role: string | null) {
   sessionStorage.clear();
@@ -17,12 +17,12 @@ function setSession(role: string | null) {
 
 function app() {
   return (
-    <MemoryRouter initialEntries={["/admin"]}>
+    <MemoryRouter initialEntries={["/settings"]}>
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<p>halaman login</p>} />
           <Route element={<RequireAuth />}>
-            <Route path="admin" element={<RequireRole roles={["ADMINISTRATOR"]}><p>panel admin</p></RequireRole>} />
+            <Route path="settings" element={<RequireRole roles={["ADMINISTRATOR"]}><p>panel admin</p></RequireRole>} />
           </Route>
         </Routes>
       </AuthProvider>
@@ -31,7 +31,7 @@ function app() {
 }
 
 describe("route guard", () => {
-  beforeEach(() => vi.restoreAllMocks());
+  beforeEach(() => { vi.restoreAllMocks(); window.localStorage.setItem("scc-tour-v3", "done"); });   // tanpa panduan otomatis
 
   it("mengarahkan ke login bila belum masuk", () => {
     setSession(null);
@@ -44,16 +44,16 @@ describe("route guard", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("tidak berhak");
     expect(screen.queryByText("panel admin")).not.toBeInTheDocument();
   });
-  it("mengizinkan Administrator dan menampilkan menu Administrasi", () => {
+  it("mengizinkan Administrator dan menampilkan menu Pengaturan", () => {
     setSession("ADMINISTRATOR");
     render(app());
     expect(screen.getByText("panel admin")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Administrasi" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Pengaturan" })).toBeInTheDocument();
   });
-  it("menyembunyikan menu Administrasi dari Manajer", () => {
+  it("menyembunyikan menu Pengaturan dari Manajer", () => {
     setSession("MANAJER");
     render(app());
-    expect(screen.queryByRole("link", { name: "Administrasi" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Pengaturan" })).not.toBeInTheDocument();
   });
   it("mengabaikan sesi yang sudah kedaluwarsa", () => {
     sessionStorage.setItem("coldchain.session", JSON.stringify({
@@ -65,10 +65,10 @@ describe("route guard", () => {
   });
 });
 
-describe("StatusBadge", () => {
+describe("Chip", () => {
   it("menampilkan status sebagai teks, bukan hanya warna", () => {
-    render(<><StatusBadge detection={{ label: "Anomali" }} /><StatusBadge detection={{ label: null }} /></>);
-    expect(screen.getByText("Anomali")).toBeInTheDocument();
-    expect(screen.getByText("Belum dianalisis")).toBeInTheDocument();
+    render(<><Chip st={{ k: "alert", t: "Perlu dicek", g: "!" }} /><Chip st={{ k: "wait", t: "Sedang diperiksa", g: "…" }} /></>);
+    expect(screen.getByText("Perlu dicek")).toBeInTheDocument();
+    expect(screen.getByText("Sedang diperiksa")).toBeInTheDocument();
   });
 });

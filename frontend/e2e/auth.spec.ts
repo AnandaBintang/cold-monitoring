@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { ADMIN, MANAJER, OPERATOR } from "./env";
-import { login } from "./helpers";
+import { login, skipTour } from "./helpers";
 
 test("sandi salah menampilkan pesan umum dan tetap di halaman masuk", async ({ page }) => {
+  await skipTour(page);
   await page.goto("/login");
   await page.getByLabel("Username").fill(ADMIN.username);
   await page.getByLabel("Kata sandi").fill("salah-sekali");
@@ -12,6 +13,7 @@ test("sandi salah menampilkan pesan umum dan tetap di halaman masuk", async ({ p
 });
 
 test("halaman terlindung mengarahkan ke login lalu kembali setelah masuk", async ({ page }) => {
+  await skipTour(page);
   await page.goto("/ice-calculator");
   await expect(page).toHaveURL(/\/login$/);
   await page.getByLabel("Username").fill(OPERATOR.username);
@@ -28,9 +30,9 @@ test("keluar mengembalikan ke halaman masuk dan token tidak tersisa", async ({ p
   await expect(page).toHaveURL(/\/login$/);
 });
 
-test("Manajer tidak melihat menu Administrasi dan ditolak di URL langsung", async ({ page }) => {
+test("Manajer tidak melihat menu Pengaturan dan ditolak di URL langsung", async ({ page }) => {
   await login(page, MANAJER.username, MANAJER.password);
-  await expect(page.getByRole("link", { name: "Administrasi" })).toHaveCount(0);
-  await page.goto("/admin");
+  await expect(page.getByRole("link", { name: "Pengaturan" })).toHaveCount(0);
+  await page.goto("/settings");
   await expect(page.getByRole("alert")).toHaveText("Peran Anda tidak berhak membuka halaman ini.");
 });

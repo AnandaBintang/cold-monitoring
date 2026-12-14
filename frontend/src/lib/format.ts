@@ -1,60 +1,80 @@
-import type { Schemas } from "../api/client";
+// Format tampilan. Semua waktu ditampilkan dalam WIB (Asia/Jakarta), sama dengan laporan CSV (A-18),
+// supaya angka yang dibaca di layar dan di berkas unduhan sama. Penyimpanan dan API tetap UTC.
+const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+export const TZ = "Asia/Jakarta";
+export const MIN = 60_000;
+export const HOUR = 3_600_000;
+/** Lebih lama dari ini antara diukur dan diterima, data disebut "tertahan" (perangkat sempat tanpa sinyal). */
+export const LATE_MS = 15 * MIN;
+/** Pengiriman aktif tanpa data baru selama ini disebut "Belum ada kabar". */
+export const QUIET_MS = 20 * MIN;
 
-export type Detection = Schemas["DetectionOut"];
-
-// dateStyle/timeStyle tidak boleh digabung dengan timeZoneName, jadi komponen ditulis eksplisit.
-const dateTime = new Intl.DateTimeFormat("id-ID", {
-  day: "numeric", month: "short", year: "numeric",
-  hour: "2-digit", minute: "2-digit", second: "2-digit",
-  timeZoneName: "short",
+const parts = new Intl.DateTimeFormat("en-GB", {
+  timeZone: TZ, year: "numeric", month: "numeric", day: "numeric",
+  hour: "2-digit", minute: "2-digit", hourCycle: "h23",
 });
 
-/** Waktu dari API (UTC) ditampilkan dalam zona waktu peramban dengan singkatan zonanya. */
-export function formatDateTime(iso: string | null | undefined): string {
-  if (!iso) return "-";
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "-" : dateTime.format(d);
+function wib(ms: number) {
+  const p = Object.fromEntries(parts.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+  return { y: +p.year, mo: +p.month, d: +p.day, h: p.hour, mi: p.minute };
 }
 
-/** Jam singkat untuk sumbu grafik. */
-export function formatShortTime(iso: string): string {
-  return new Date(iso).toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
-}
+export const toMs = (iso: string | null | undefined): number => (iso ? Date.parse(iso) : NaN);
 
-/** 5410 -> "1 jam 30 menit"; di bawah semenit -> "kurang dari 1 menit". */
+/** 15.35 */
+export function jam(ms: number): string {
+  const t = wib(ms);
+  return `${t.h}.${t.mi}`;
+}
+/** 14 Des */
+export function tgl(ms: number): string {
+  const t = wib(ms);
+  return `${t.d} ${BULAN[t.mo - 1]}`;
+}
+export const sameDay = (a: number, b: number): boolean => tgl(a) === tgl(b) && wib(a).y === wib(b).y;
+/** Jam bila hari ini, bila tidak "14 Des, 15.35". */
+export function when(ms: number, now = Date.now()): string {
+  return sameDay(ms, now) ? jam(ms) : `${tgl(ms)}, ${jam(ms)}`;
+}
+export const tglJam = (ms: number): string => `${tgl(ms)} ${jam(ms)}`;
+
+/** 5_400_000 ms -> "1 jam 30 menit"; di bawah semenit -> "kurang dari 1 menit". */
+export function lama(ms: number): string {
+  const m = Math.round(ms / MIN);
+  if (m < 1) return "kurang dari 1 menit";
+  const h = Math.floor(m / 60);
+  return h ? (m % 60 ? `${h} jam ${m % 60} menit` : `${h} jam`) : `${m} menit`;
+}
+/** Seperti `lama` tetapi untuk detik, dan menulis hari untuk selisih besar. */
 export function formatDelay(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));
   if (s < 60) return "kurang dari 1 menit";
   const days = Math.floor(s / 86400);
   const hours = Math.floor((s % 86400) / 3600);
   const minutes = Math.floor((s % 3600) / 60);
-  const parts: string[] = [];
-  if (days) parts.push(`${days} hari`);
-  if (hours) parts.push(`${hours} jam`);
-  if (minutes && !days) parts.push(`${minutes} menit`);
-  return parts.join(" ");
+  const out: string[] = [];
+  if (days) out.push(`${days} hari`);
+  if (hours) out.push(`${hours} jam`);
+  if (minutes && !days) out.push(`${minutes} menit`);
+  return out.join(" ");
 }
 
-/** Lebih lama dari ini, data dianggap tertunda dan tidak boleh disajikan sebagai real-time. */
-export const DELAYED_AFTER_SECONDS = 300;
+/** 3.5 -> "3,5"; tanda minus memakai karakter minus sungguhan. */
+export function n1(v: number | null | undefined): string {
+  return v == null ? "–" : v.toFixed(1).replace(".", ",").replace("-", "−");
+}
+export function nn(v: number | null | undefined): string {
+  return v == null ? "–" : Number.isInteger(v) ? String(v).replace("-", "−") : n1(v);
+}
+export const deg = (v: number | null | undefined): string => (v == null ? "–" : `${n1(v)} °C`);
 
-export function isDelayed(seconds: number): boolean {
-  return seconds > DELAYED_AFTER_SECONDS;
+/** Awal hari ini menurut WIB, sebagai ISO UTC (untuk parameter `from`). */
+export function startOfTodayIso(now = Date.now()): string {
+  const t = wib(now);
+  return new Date(Date.UTC(t.y, t.mo - 1, t.d) - 7 * HOUR).toISOString();
 }
 
-export type StatusKind = "normal" | "anomaly" | "pending";
-
-export function statusOf(detection: Detection | null | undefined): { kind: StatusKind; text: string } {
-  if (detection?.label === "Anomali") return { kind: "anomaly", text: "Anomali" };
-  if (detection?.label === "Normal") return { kind: "normal", text: "Normal" };
-  return { kind: "pending", text: "Belum dianalisis" };
-}
-
-export function formatTemp(value: number | null | undefined): string {
-  return value == null ? "-" : `${value.toFixed(2)} °C`;
-}
-
-/** Nilai input datetime-local (zona waktu peramban) menjadi ISO UTC untuk parameter API. */
+/** Nilai input datetime-local menjadi ISO UTC. */
 export function localInputToIso(value: string): string | undefined {
   if (!value) return undefined;
   const d = new Date(value);

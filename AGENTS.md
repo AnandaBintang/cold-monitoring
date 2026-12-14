@@ -72,7 +72,7 @@ Aturan tambahan:
 `frontend/` adalah aplikasi Vite, React, dan TypeScript yang terpisah dari `backend/`:
 - Tidak mengimpor kode Python dan tidak membaca database. Satu-satunya kontrak adalah API (`docs/API.md`, `docs/openapi.json`). Perubahan kontrak memperbarui kedua sisi pada commit yang sama.
 - Tipe API dibangkitkan dari `docs/openapi.json`; jangan menulis ulang tipe tangan yang menduplikasi kontrak.
-- Label waktu selalu "diukur pada" (`measured_at`) dan "diterima server pada" (`received_at`). Label deteksi `Normal` dan `Anomali` ditampilkan sebagai teks, bukan hanya warna (NFR-13). Bahasa antarmuka Indonesia (NFR-14).
+- Label waktu selalu "diukur pada" (`measured_at`) dan "diterima server pada" (`received_at`). Hasil deteksi ditampilkan sebagai teks dan simbol, bukan hanya warna (NFR-13). Di antarmuka `Normal` bernama "Aman" dan `Anomali` bernama "Perlu dicek" (A-28); keluaran model tetap dua kelas. Bahasa antarmuka Indonesia (NFR-14).
 - Tidak ada rahasia di kode atau di Git; alamat API lewat variabel lingkungan Vite.
 - Dilarang di UI sama seperti produk (bagian 2): tanpa estimasi masa simpan, tanpa tiga kelas status, tanpa chatbot.
 
@@ -100,7 +100,7 @@ Aturan tambahan:
 
 - Python 3.11 atau lebih baru, tipe pada fungsi publik, `snake_case`. Identifier dan kode reason dalam bahasa Inggris (contoh: `temperature_not_numeric`). Komentar, docstring, pesan error ke pengguna, dan dokumen dalam bahasa Indonesia.
 - Nama field konsisten di API, skema, model, dan dokumen: `device_id`, `shipment_id`, `event_id`, `measured_at`, `received_at`, `temperature`, `humidity`. Jangan menciptakan sinonim.
-- Label deteksi di API dan UI: `Normal` dan `Anomali`. Di database: `NORMAL` dan `ANOMALI`. Peran: `ADMINISTRATOR`, `OPERATOR`, `MANAJER`. Status pengiriman: `AKTIF`, `SELESAI`.
+- Label deteksi di API: `Normal` dan `Anomali` (di UI diberi nama "Aman" dan "Perlu dicek", A-28). Di database: `NORMAL` dan `ANOMALI`. Peran: `ADMINISTRATOR`, `OPERATOR`, `MANAJER`. Status pengiriman: `AKTIF`, `SELESAI`.
 - Endpoint di bawah `/api/v1`. Perubahan yang merusak kompatibilitas butuh `/api/v2`.
 - Fungsi pendek, satu tanggung jawab. Hindari kelas dan abstraksi yang hanya dipakai satu kali.
 - Migrasi: `alembic revision --autogenerate -m "..."`, lalu **baca hasilnya** sebelum dipakai. Jangan mengedit migrasi yang sudah dijalankan di lingkungan lain; buat revisi baru.
