@@ -95,7 +95,9 @@ export function TourHost({ openDrawer, closeDrawer }: { openDrawer: () => void; 
     const my = ++token.current;
     let stop = false;
     (async () => {
-      await step.before?.(ctxRef.current);
+      // Langkah yang sudah ditinggalkan tidak boleh lagi memindahkan halaman (klik cepat pada "Lanjut").
+      const c = ctxRef.current;
+      await step.before?.({ navigate: (to) => { if (!stop) c.navigate(to); }, openDrawer: () => { if (!stop) c.openDrawer(); }, closeDrawer: () => { if (!stop) c.closeDrawer(); } });
       for (let n = 0; n < 25 && !stop; n++) {
         const el = step.target ? document.querySelector(step.target) : null;
         if (!step.target || el) {

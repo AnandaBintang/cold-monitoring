@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
@@ -23,6 +23,9 @@ export function ShipmentsPage() {
   const [tab, setTab] = useState<"AKTIF" | "SELESAI">("AKTIF");
   const active = useAsync(async () => unwrap(await api.GET("/api/v1/dashboard/summary", { params: { query: { status: "AKTIF" } } })), [], 30_000);
   const done = useAsync(async () => unwrap(await api.GET("/api/v1/dashboard/summary", { params: { query: { status: "SELESAI" } } })), [], 60_000);
+  // Mode demo menambah pengiriman dan data; daftar langsung menyegarkan diri, tidak menunggu 30 detik.
+  const demoTick = useDemo();
+  useEffect(() => { if (demoTick.shipmentId) active.reload(); }, [demoTick.shipmentId, demoTick.sent]);   // eslint-disable-line react-hooks/exhaustive-deps
   const shown = (tab === "AKTIF" ? active.data : done.data)?.shipments ?? [];
   const states = (active.data?.shipments ?? []).map((c) => statusOf(c, c.last_measurement));
   const bad = states.filter((s) => s.k === "alert").length;
