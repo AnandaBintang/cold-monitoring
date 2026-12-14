@@ -37,19 +37,19 @@ export function IceCalculatorPage() {
         <form className="form" onSubmit={submit}>
           <div className="rows">
             {rows.map((r, i) => (
-              <div className="f2" key={i} style={{ alignItems: "end" }}>
-                <Field label={i === 0 ? "Jenis produk" : undefined}>
+              <div className="prow" key={i}>
+                <Field label="Jenis produk">
                   <select aria-label={`Jenis produk ${i + 1}`} value={r.jenis} onChange={(e) => setRow(i, { jenis: e.target.value })}>
                     {TYPES.map((t) => <option key={t}>{t}</option>)}
                   </select>
                 </Field>
-                <Field label={i === 0 ? "Berat (kg)" : undefined}>
+                <Field label="Berat (kg)">
                   <input aria-label={`Berat produk ${i + 1} (kg)`} type="number" step="any" value={r.berat} onChange={(e) => setRow(i, { berat: e.target.value })} required />
                 </Field>
                 {rows.length > 1 && <button type="button" className="btn btn-quiet" onClick={() => setRows(rows.filter((_, k) => k !== i))}>Hapus</button>}
               </div>
             ))}
-            <div><button type="button" className="btn btn-quiet" onClick={() => setRows([...rows, { jenis: "Tuna", berat: "" }])}>Tambah produk</button></div>
+            <button type="button" className="btn addrow" onClick={() => setRows([...rows, { jenis: "Tuna", berat: "" }])}>+ Tambah produk</button>
           </div>
           <Field label="Suhu awal produk (°C)" htmlFor="ic-init" hint="Satu nilai untuk semua produk"><input id="ic-init" type="number" step="any" value={initial} onChange={(e) => setInitial(e.target.value)} required /></Field>
           <Field label="Durasi perjalanan (jam)" htmlFor="ic-hours"><input id="ic-hours" type="number" step="any" value={hours} onChange={(e) => setHours(e.target.value)} required /></Field>
