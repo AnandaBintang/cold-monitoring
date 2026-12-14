@@ -13,9 +13,10 @@ def headers(client, role="ADMINISTRATOR"):
 
 def test_admin_only(client):
     assert client.get("/api/v1/devices").status_code == 401
-    for role in ("OPERATOR", "MANAJER"):
-        h = headers(client, role)
-        assert client.get("/api/v1/devices", headers=h).status_code == 403
+    operator, manager = headers(client, "OPERATOR"), headers(client, "MANAJER")
+    assert client.get("/api/v1/devices", headers=manager).status_code == 403
+    assert client.get("/api/v1/devices", headers=operator).status_code == 200   # memilih perangkat
+    for h in (operator, manager):
         assert client.post("/api/v1/devices", headers=h, json={"device_id": "X1"}).status_code == 403
 
 

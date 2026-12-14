@@ -11,7 +11,7 @@ from app.models import Shipment, User
 from app.schemas.audit import SyncLogOut
 from app.schemas.history import MeasurementPage, Traceability
 from app.schemas.shipments import (
-    AttachDevice, AttachmentOut, ShipmentCreate, ShipmentOut, ShipmentUpdate)
+    AttachDevice, AttachmentOut, ShipmentCreate, ShipmentDetail, ShipmentOut, ShipmentUpdate)
 from app.services import audit_view, history, reports, shipments
 
 router = APIRouter(prefix="/shipments")
@@ -52,6 +52,15 @@ def create_shipment(payload: ShipmentCreate, user: Writer, session: Db):
         return _out(shipments.create_shipment(session, user, **payload.model_dump()), user)
     except shipments.InvalidTempRange as e:
         raise _map(e)
+
+
+@router.get("/{shipment_id}", response_model=ShipmentDetail)
+def get_shipment(shipment_id: str, user: Reader, session: Db):
+    try:
+        s = history.require_shipment(session, shipment_id)
+    except shipments.ShipmentNotFound as e:
+        raise _detail_errors(e)
+    return {**_out(s, user), "devices": history.attachments(session, shipment_id)}
 
 
 @router.put("/{shipment_id}", response_model=ShipmentOut)

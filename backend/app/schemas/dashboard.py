@@ -19,6 +19,10 @@ class ShipmentCard(BaseModel):
     commodity_type: str
     origin: str | None
     destination: str | None
+    temp_min_c: float | None       # batas suhu aman pengiriman, untuk indikator di kartu
+    temp_max_c: float | None
+    status: str                    # AKTIF atau SELESAI
+    closed_at: UtcDatetime | None
     last_measurement: LastMeasurement | None   # berdasarkan measured_at terbesar
     anomaly_count: int
 

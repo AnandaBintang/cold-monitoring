@@ -139,6 +139,12 @@ def iter_measurement_chunks(session: Session, shipment_id: str, chunk_size: int 
             return
 
 
+def attachments(session: Session, shipment_id: str) -> list[ShipmentDevice]:
+    return list(session.scalars(
+        select(ShipmentDevice).where(ShipmentDevice.shipment_id == shipment_id)
+        .order_by(ShipmentDevice.attached_at, ShipmentDevice.device_id)))
+
+
 def traceability(session: Session, shipment_id: str) -> dict:
     """Riwayat lengkap satu pengiriman, juga setelah `SELESAI`."""
     shipment = require_shipment(session, shipment_id)

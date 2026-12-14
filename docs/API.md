@@ -133,6 +133,11 @@ Pemisah kolom adalah koma. Excel dengan pengaturan regional Indonesia kadang mem
 
 ### GET /dashboard/summary (semua peran login)
 
+Parameter `status` (`AKTIF` bawaan, atau `SELESAI` untuk pengiriman yang sudah sampai). Tiap kartu memuat batas suhu (`temp_min_c`, `temp_max_c`), `status`, dan `closed_at` selain data terakhir.
+
+`GET /shipments/{id}` mengembalikan satu pengiriman beserta `devices` (perangkat yang pernah terpasang dan masa pasangnya).
+
+
 ```json
 {
   "active_shipments": 1,
@@ -221,7 +226,7 @@ Respons: `id`, `username`, `full_name`, `role`, `is_active`, `created_at`. Hash 
 - 404: id tidak ada. Tidak ada `DELETE`; nonaktifkan dengan `is_active: false`. Pengguna nonaktif langsung kehilangan token yang masih berlaku.
 - Audit: `user_created` dan `user_updated` (dengan `user_id` pelaku). `user_updated` hanya mencatat nama field yang berubah, tidak pernah kata sandi.
 
-## 2c. Perangkat **[ada]** (hanya `ADMINISTRATOR`)
+## 2c. Perangkat **[ada]** (`ADMINISTRATOR`; daftar juga dapat dibaca `OPERATOR` untuk memilih perangkat saat membuat pengiriman)
 
 | Metode | Jalur | Fungsi |
 |---|---|---|
@@ -269,7 +274,7 @@ Spesifikasi mesin-terbaca ada di `docs/openapi.json` (dibuat dari folder `backen
 | POST | `/users` | ADMINISTRATOR | 2b |
 | GET | `/users/{id}` | ADMINISTRATOR | 2b |
 | PUT | `/users/{id}` | ADMINISTRATOR | 2b |
-| GET | `/devices` | ADMINISTRATOR | 2c |
+| GET | `/devices` | ADMINISTRATOR, OPERATOR | 2c |
 | POST | `/devices` | ADMINISTRATOR | 2c |
 | PUT | `/devices/{id}` | ADMINISTRATOR | 2c |
 | GET | `/audit-logs` | ADMINISTRATOR | 2c |
@@ -280,6 +285,7 @@ Spesifikasi mesin-terbaca ada di `docs/openapi.json` (dibuat dari folder `backen
 | POST | `/shipments/{id}/devices` | ADMINISTRATOR, OPERATOR | 2d |
 | GET | `/shipments/{id}/measurements` | semua peran login | 2f |
 | GET | `/shipments/{id}/anomalies` | semua peran login | 2f |
+| GET | `/shipments/{id}` | semua peran login | 2d |
 | GET | `/shipments/{id}/syncs` | semua peran login | 2f |
 | GET | `/shipments/{id}/traceability` | semua peran login | 2f |
 | GET | `/shipments/{id}/report` | semua peran login | 2f |
@@ -292,7 +298,8 @@ Autentikasi pengguna memakai `Authorization: Bearer <token>`; perangkat memakai 
 
 | Sumber daya | ADMINISTRATOR | OPERATOR | MANAJER |
 |---|---|---|---|
-| Pengguna, perangkat | tulis | tidak ada | tidak ada |
+| Pengguna | tulis | tidak ada | tidak ada |
+| Perangkat (daftar) | tulis | baca | tidak ada |
 | Pengiriman (daftar, ubah, tutup, pasang perangkat) | tulis | tulis | baca |
 | Riwayat, anomali, traceability, dashboard | baca | baca | baca |
 | Kalkulator es | ya | ya | ya |

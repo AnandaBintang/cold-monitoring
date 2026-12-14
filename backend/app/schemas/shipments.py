@@ -47,3 +47,8 @@ class AttachmentOut(BaseModel):
     device_id: str
     attached_at: UtcDatetime
     detached_at: UtcDatetime | None
+
+
+class ShipmentDetail(ShipmentOut):
+    # Perangkat yang pernah terpasang (urut waktu pasang), termasuk yang sudah dilepas.
+    devices: list[AttachmentOut]

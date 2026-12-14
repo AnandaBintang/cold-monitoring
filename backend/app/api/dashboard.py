@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
@@ -14,5 +14,6 @@ router = APIRouter(prefix="/dashboard")
 
 @router.get("/summary", response_model=DashboardSummary)
 def get_summary(user: Annotated[User, Depends(get_current_user)],
-                session: Annotated[Session, Depends(get_session)]):
-    return dashboard.summary(session)
+                session: Annotated[Session, Depends(get_session)],
+                status: Literal["AKTIF", "SELESAI"] = "AKTIF"):
+    return dashboard.summary(session, status)

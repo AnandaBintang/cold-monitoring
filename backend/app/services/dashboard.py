@@ -6,9 +6,10 @@ from app.models import DetectionResult, Measurement, Shipment
 from app.services import detection
 
 
-def summary(session: Session) -> dict:
+def summary(session: Session, status: str = "AKTIF") -> dict:
+    """Kartu pengiriman berstatus `status` (AKTIF bawaan; SELESAI untuk yang sudah sampai)."""
     shipments = list(session.scalars(
-        select(Shipment).where(Shipment.status == "AKTIF")
+        select(Shipment).where(Shipment.status == status)
         .order_by(Shipment.created_at.desc(), Shipment.shipment_id.desc())))
     ids = [s.shipment_id for s in shipments]
     if not ids:
@@ -48,6 +49,9 @@ def summary(session: Session) -> dict:
             }
         cards.append({"shipment_id": s.shipment_id, "commodity_type": s.commodity_type,
                       "origin": s.origin, "destination": s.destination,
+                      "temp_min_c": None if s.temp_min_c is None else float(s.temp_min_c),
+                      "temp_max_c": None if s.temp_max_c is None else float(s.temp_max_c),
+                      "status": s.status, "closed_at": s.closed_at,
                       "last_measurement": last, "anomaly_count": counts.get(s.shipment_id, 0)})
     return {"active_shipments": len(cards), "anomaly_total": sum(counts.values()), "shipments": cards}
 

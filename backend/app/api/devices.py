@@ -11,6 +11,7 @@ from app.services import devices
 
 router = APIRouter(prefix="/devices")
 Admin = Annotated[User, Depends(require_role("ADMINISTRATOR"))]
+Staff = Annotated[User, Depends(require_role("ADMINISTRATOR", "OPERATOR"))]   # memilih perangkat saat membuat pengiriman
 Db = Annotated[Session, Depends(get_session)]
 
 
@@ -20,7 +21,7 @@ def _out(d) -> dict:
 
 
 @router.get("", response_model=list[DeviceOut])
-def list_devices(admin: Admin, session: Db):
+def list_devices(user: Staff, session: Db):
     in_use = devices.active_shipments(session)
     return [{**_out(d), "active_shipment_id": in_use.get(d.device_id)}
             for d in devices.list_devices(session)]

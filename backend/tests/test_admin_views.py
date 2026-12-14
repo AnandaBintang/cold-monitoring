@@ -81,3 +81,31 @@ def test_manager_can_read_syncs(client, post):
     make_user("mgr", "MANAJER")
     token = login(client, "mgr").json()["access_token"]
     assert client.get(API + "shipments/%s/syncs" % SHIPMENT, headers=bearer(token)).status_code == 200
+
+
+def test_shipment_detail_lists_devices_and_hides_driver_from_manager(client):
+    h = headers(client)
+    made = client.post(API + "shipments", headers=h, json={"commodity_type": "Vaksin", "driver_name": "Budi",
+                                                          "temp_min_c": 2, "temp_max_c": 8}).json()["shipment_id"]
+    client.post(API + "devices", headers=h, json={"device_id": "DET-1"})
+    assert client.post(API + "shipments/%s/devices" % made, headers=h, json={"device_id": "DET-1"}).status_code == 201
+    r = client.get(API + "shipments/" + made, headers=h).json()
+    assert r["driver_name"] == "Budi" and [d["device_id"] for d in r["devices"]] == ["DET-1"]
+    make_user("mgr2", "MANAJER")
+    mgr = bearer(login(client, "mgr2").json()["access_token"])
+    assert client.get(API + "shipments/" + made, headers=mgr).json()["driver_name"] is None
+    assert client.get(API + "shipments/NOPE", headers=h).status_code == 404
+    assert client.get(API + "shipments/" + made).status_code == 401
+
+
+def test_dashboard_summary_can_list_finished_shipments_with_limits(client, post):
+    h = headers(client)
+    made = client.post(API + "shipments", headers=h, json={"commodity_type": "Susu", "temp_min_c": 1, "temp_max_c": 4}).json()["shipment_id"]
+    client.post(API + "shipments/%s/close" % made, headers=h)
+    active = client.get(API + "dashboard/summary", headers=h).json()["shipments"]
+    assert [c["shipment_id"] for c in active] == [SHIPMENT] and active[0]["status"] == "AKTIF"
+    done = client.get(API + "dashboard/summary?status=SELESAI", headers=h).json()["shipments"]
+    assert [c["shipment_id"] for c in done] == [made]
+    assert (done[0]["temp_min_c"], done[0]["temp_max_c"], done[0]["status"]) == (1.0, 4.0, "SELESAI")
+    assert done[0]["closed_at"] is not None
+    assert client.get(API + "dashboard/summary?status=X", headers=h).status_code == 422
