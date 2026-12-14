@@ -10,6 +10,7 @@ Aturan: tidak mengimpor kode Python, bicara ke backend hanya lewat API, tipe dib
 npm install
 npm run dev        # server pengembangan, /api diteruskan ke VITE_API_PROXY
 npm test           # vitest
+npm run test:e2e   # Playwright; butuh PostgreSQL dan model demo, lihat e2e/README.md
 npm run build      # tsc --noEmit lalu vite build
 npm run gen:api    # bangkitkan src/api/schema.d.ts
 ```

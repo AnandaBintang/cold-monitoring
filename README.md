@@ -15,7 +15,7 @@ Masalah yang ditangani: kapal dan armada sering melewati area tanpa jaringan, se
 | Dashboard API, riwayat, log anomali, koordinat, laporan CSV | Selesai |
 | Kalkulator es | Selesai; parameter wadah masih asumsi |
 | Spesifikasi OpenAPI dan CORS | Selesai |
-| Dashboard web (`frontend/`) | Selesai untuk semua halaman; diperiksa manual, belum ada tes end-to-end |
+| Dashboard web (`frontend/`) | Selesai untuk semua halaman; 15 tes unit dan 11 tes end-to-end Playwright ([frontend/e2e/README.md](frontend/e2e/README.md)). Peta GPS belum tercakup tes end-to-end |
 | Panduan deployment ([docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)) | Selesai; skrip cadangan dan nginx diuji, urutan di server Linux belum |
 | Uji beban ([docs/LOAD_TEST.md](docs/LOAD_TEST.md)) | Selesai di satu mesin; belum di server tujuan |
 | Uji dengan perangkat nyata (T-72) | Belum; klien referensi dan kontrak sudah siap ([docs/DEVICE_CONTRACT.md](docs/DEVICE_CONTRACT.md)) |

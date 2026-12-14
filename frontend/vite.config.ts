@@ -16,6 +16,7 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: "jsdom",
       globals: true,
+      include: ["src/**/*.test.{ts,tsx}"],   // e2e/ dijalankan Playwright, bukan vitest
       setupFiles: ["./src/test-setup.ts"],
     },
   };
