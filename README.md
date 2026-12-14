@@ -1,103 +1,86 @@
 # Smart Cold Chain Monitoring
 
-Sisi Informatika dari proyek capstone **Smart Cold Chain Monitoring** (Computing Project, Kelompok 4, Telkom University Surabaya). Repository ini berisi backend (API penerima data sensor, database PostgreSQL, deteksi anomali suhu) di `backend/` dan dashboard web di `frontend/`.
+Proyek capstone Kelompok 4, Telkom University Surabaya. Repository ini adalah bagian Informatika: server yang menerima data sensor suhu dari perangkat di kapal atau truk pendingin, menyimpannya, menandai pengukuran yang janggal, dan menampilkannya di dashboard web.
 
-Masalah yang ditangani: kapal dan armada sering melewati area tanpa jaringan, sehingga data sensor baru sampai ke server setelah koneksi pulih, sering dalam *batch* besar dan tidak berurutan. Sistem ini menyimpan waktu pengukuran dan waktu penerimaan secara terpisah, mencegah data ganda saat perangkat mengirim ulang, lalu menandai tiap pengukuran sebagai `Normal` atau `Anomali`.
+Latar masalahnya: kendaraan sering melewati daerah tanpa sinyal, jadi data baru sampai ke server setelah koneksi pulih, kadang sekaligus banyak dan tidak berurutan. Karena itu server menyimpan waktu pengukuran dan waktu penerimaan secara terpisah, mengabaikan data ganda kalau perangkat mengirim ulang, dan menandai tiap pengukuran sebagai `Normal` atau `Anomali`.
+
+Isi repository:
+
+- `backend/` API (FastAPI), database PostgreSQL, worker deteksi anomali
+- `frontend/` dashboard web (React)
+- `deploy/` contoh konfigurasi server (systemd, nginx, cadangan)
+- `docs/` dokumentasi
 
 ## Status
 
-| Bagian | Status |
-|---|---|
-| Skema database (10 tabel) dan migrasi | Selesai |
-| Penerimaan data (`POST /api/v1/measurements`), deduplikasi, acknowledgment setelah COMMIT | Selesai |
-| Login, pengguna, peran, perangkat, pengiriman, traceability | Selesai |
-| Deteksi anomali: worker, antrean job, analisis ulang saat data terlambat | Selesai; model hanya dilatih dari data sintetis untuk menguji pipeline |
-| Dashboard API, riwayat, log anomali, koordinat, laporan CSV | Selesai |
-| Kalkulator es | Selesai; parameter wadah masih asumsi |
-| Spesifikasi OpenAPI dan CORS | Selesai |
-| Dashboard web (`frontend/`) | Selesai untuk semua halaman; 15 tes unit dan 11 tes end-to-end Playwright ([frontend/e2e/README.md](frontend/e2e/README.md)). Peta GPS belum tercakup tes end-to-end |
-| Panduan deployment ([docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)) | Selesai; skrip cadangan dan nginx diuji, urutan di server Linux belum |
-| Uji beban ([docs/LOAD_TEST.md](docs/LOAD_TEST.md)) | Selesai di satu mesin; belum di server tujuan |
-| Uji dengan perangkat nyata (T-72) | Belum; klien referensi dan kontrak sudah siap ([docs/DEVICE_CONTRACT.md](docs/DEVICE_CONTRACT.md)) |
+Fitur utamanya sudah jalan dari ujung ke ujung: penerimaan data, deteksi, dashboard, kalkulator es, dan laporan CSV. Yang belum:
 
-Jumlah tes backend dan frontend bisa dilihat dengan menjalankan `pytest` (dari `backend/`) dan `npm test` (dari `frontend/`).
+- Model deteksi masih dilatih dari data sintetis, jadi hanya membuktikan alurnya jalan. Hasilnya belum boleh dianggap akurat. Data berlabel dan batas suhu per komoditas masih menunggu tim Teknik Logistik.
+- Belum diuji dengan perangkat sungguhan.
+- Panduan deployment belum dicoba di server Linux sungguhan, dan uji beban baru dilakukan di satu laptop.
+- Beberapa keputusan masih menunggu konfirmasi tim, lihat `docs/LEMBAR_KEPUTUSAN.md`.
 
-Rincian dan urutan kerja: [TASKS.md](TASKS.md).
+Daftar tugas ada di [TASKS.md](TASKS.md).
 
-## Cakupan
+## Yang tidak dikerjakan
 
-Termasuk: penerimaan data tunggal dan batch, validasi, deduplikasi, acknowledgment per item, deteksi anomali suhu dengan Decision Tree (hanya `Normal` atau `Anomali`), histori per Shipment ID, kalkulator kebutuhan es.
+Estimasi sisa masa simpan, status tiga tingkat (Normal/Peringatan/Kritis), notifikasi real-time, kontrol pendingin, firmware, dan integrasi pembayaran atau ERP. Server juga tidak bisa melihat apa pun selama perangkat offline; data baru terlihat setelah dikirim.
 
-Tidak termasuk: estimasi sisa masa simpan, klasifikasi `Normal`/`Peringatan`/`Kritis`, *alert* *real-time* saat perangkat offline, kontrol pendingin, firmware, pembayaran dan ERP. Server tidak bisa melihat apa pun saat perangkat offline; data baru terlihat setelah dikirim.
-
-## Teknologi
-
-Python 3.11+, FastAPI, SQLAlchemy 2, Alembic, Pydantic v2, PostgreSQL 16, pytest. scikit-learn untuk Decision Tree. Dashboard: Vite, React 18, TypeScript.
-
-PostgreSQL dipilih, bukan SQLite, karena idempotensi memakai `INSERT ... ON CONFLICT` dan *partial unique index*.
-
-## Prasyarat
+## Yang dibutuhkan
 
 - Python 3.11 atau lebih baru
-- Docker dan Docker Compose (untuk PostgreSQL lokal)
-- Git
+- Node.js 20 atau lebih baru (untuk dashboard)
+- Docker, untuk PostgreSQL lokal
 
-## Memulai
+## Menjalankan backend
+
+Semua perintah Python dijalankan dari folder `backend/`.
 
 ```bash
-# 1. Ambil kode dan buat lingkungan Python (semua perintah backend dari folder backend/)
-git clone <url-repository> smart-cold-chain
-cd smart-cold-chain/backend
+cd backend
 python -m venv .venv
-source .venv/bin/activate            # Windows PowerShell: .venv\Scripts\Activate.ps1
+source .venv/bin/activate        # Windows: .venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
 
-# 2. Jalankan PostgreSQL (membuat database coldchain dan coldchain_test)
-docker compose up -d
+docker compose up -d             # PostgreSQL, membuat database coldchain dan coldchain_test
 
-# 3. Konfigurasi
 cp .env.example .env
 export DATABASE_URL=postgresql+psycopg://coldchain:coldchain@localhost:5432/coldchain
-# Windows PowerShell: $env:DATABASE_URL = "postgresql+psycopg://coldchain:coldchain@localhost:5432/coldchain"
 
-# 4. Buat tabel
-alembic upgrade head
-
-# 5. Data awal: admin, satu pengiriman, satu perangkat
-python -m tools.seed
-#   Catat "kredensial" yang tampil. Nilainya hanya muncul sekali.
-
-# 6. Jalankan API
+alembic upgrade head             # buat tabel
+python -m tools.seed             # admin, satu pengiriman, satu perangkat
 uvicorn app.main:app --reload
-#   Dokumentasi interaktif: http://localhost:8000/docs
 ```
 
-Catatan: aplikasi tidak membaca `.env` secara otomatis (berkasnya `backend/.env`). Muat dengan `set -a; source .env; set +a` atau ekspor variabelnya seperti di atas.
+`tools.seed` mencetak kredensial perangkat, dan hanya sekali. Catat. Password admin bawaan dari seed adalah `ganti-saya`; ini hanya untuk pengembangan.
 
-## Simulasi perangkat offline
+Aplikasi tidak membaca `.env` sendiri, jadi muat dengan `set -a; source .env; set +a` atau `export` seperti di atas. Dokumentasi API interaktif ada di http://localhost:8000/docs.
 
-Dengan API berjalan dan kredensial dari langkah seed:
+Untuk deteksi anomali, worker dijalankan terpisah dan butuh model di `MODEL_PATH`. Cara membuat model demo ada di [docs/DEMO.md](docs/DEMO.md).
+
+## Menjalankan dashboard
+
+Backend harus sudah jalan di `localhost:8000`.
+
+```bash
+cd frontend
+npm install
+npm run dev                      # http://localhost:5173
+```
+
+Perintah lain: `npm test` (tes unit), `npm run build`, `npm run test:e2e` (Playwright, butuh persiapan, lihat [frontend/e2e/README.md](frontend/e2e/README.md)), dan `npm run gen:api` untuk membangkitkan ulang tipe dari `docs/openapi.json`. Lebih lengkap di [frontend/README.md](frontend/README.md).
+
+## Mencoba tanpa perangkat
+
+Simulator membuat data seolah perangkat offline lalu mengirimnya sekaligus, acak urutan, dengan sebagian item cacat dan satu batch dikirim ulang:
 
 ```bash
 python -m tools.simulator --device IOT-001 --shipment SHP-2026-001 --key <kredensial>
 ```
 
-Simulator membuat 250 pengukuran dalam beberapa jam terakhir, mengacak urutannya, memecahnya per 100 item, menyisipkan 2 item cacat, lalu mengirim ulang batch pertama. Keluaran pada pengujian lokal:
+Skenario demo yang lebih lengkap (data terlambat, pemrosesan ulang, dashboard, kalkulator) ada di [docs/DEMO.md](docs/DEMO.md).
 
-```
-kirim 1: 100 item -> diterima 98, duplikat 0, ditolak 2
-kirim 2: 100 item -> diterima 100, duplikat 0, ditolak 0
-kirim 3: 50 item -> diterima 50, duplikat 0, ditolak 0
-kirim 4: 100 item -> diterima 0, duplikat 98, ditolak 2
-```
-
-Hasil di database: 248 baris pengukuran, 4 catatan sinkronisasi, dan 1 `analysis_jobs` berstatus `PENDING` dengan `from_measured_at` di pengukuran paling awal.
-
-Opsi lain: `--count`, `--batch`, `--seed`, `--url` (lihat `--help`).
-
-Skenario demo end to end (offline, data terlambat, pemrosesan ulang, dashboard, kalkulator es): [docs/DEMO.md](docs/DEMO.md).
-
-## Contoh request manual
+Request manual:
 
 ```bash
 curl -X POST http://localhost:8000/api/v1/measurements \
@@ -112,133 +95,69 @@ curl -X POST http://localhost:8000/api/v1/measurements \
   }'
 ```
 
-Respons berisi `accepted`, `duplicates`, dan `rejected` per item. `measured_at` wajib memakai zona waktu. Kontrak lengkap: [docs/API.md](docs/API.md).
+Balasannya memuat `accepted`, `duplicates`, dan `rejected` per item. `measured_at` wajib menyertakan zona waktu. Kontrak lengkap di [docs/API.md](docs/API.md).
 
-## Spesifikasi OpenAPI untuk front-end
-
-`docs/openapi.json` (di akar repository) adalah spesifikasi mesin-terbaca yang bisa dipakai pembangkit klien. Setelah mengubah endpoint atau skema, buat ulang dari folder `backend/`:
+## Tes
 
 ```bash
-python -m tools.export_openapi
-```
-
-Tes `backend/tests/test_api_docs.py` gagal bila berkas itu atau indeks endpoint di `docs/API.md` tidak sinkron dengan kode.
-
-## Pengujian
-
-Dari folder `backend/`:
-
-```bash
+cd backend
 pytest
 ```
 
-Tes berjalan di database `coldchain_test` pada PostgreSQL asli dan membangun ulang skema lewat Alembic di awal sesi. Cakupan saat ini: data valid, batch sebagian valid, kirim ulang, urutan acak, data terlambat, batas batch, autentikasi dan otorisasi perangkat, kegagalan transaksi, dan retry paralel.
+Tes memakai PostgreSQL sungguhan (database `coldchain_test`) dan membangun ulang skema lewat Alembic di awal. SQLite tidak dipakai karena deduplikasi bergantung pada `INSERT ... ON CONFLICT` dan *partial unique index*.
 
 ## Konfigurasi
 
-| Variabel | Default | Fungsi |
+Lewat environment variable. Contoh lengkap ada di `backend/.env.example`.
+
+| Variabel | Bawaan | Fungsi |
 |---|---|---|
-| `DATABASE_URL` | `postgresql+psycopg://coldchain:coldchain@localhost:5432/coldchain` | Koneksi database aplikasi |
+| `DATABASE_URL` | database `coldchain` lokal | Koneksi database aplikasi |
 | `TEST_DATABASE_URL` | database `coldchain_test` lokal | Koneksi database tes |
-| `MAX_BATCH_SIZE` | `100` | Maksimum item per permintaan (413 bila lebih) |
-| `AHEAD_TOLERANCE_SECONDS` | `300` | Toleransi `measured_at` di depan waktu server sebelum diberi `time_flag = AHEAD` |
-| `TOKEN_TTL_HOURS` | `12` | Masa berlaku token login pengguna |
-| `MODEL_PATH` | `ml/models/current.joblib` | Artefak model Decision Tree (metadata `.json` di sebelahnya) |
-| `WORKER_POLL_SECONDS` | `10` | Interval polling worker deteksi (NFR-04: di bawah 60 detik) |
-| `JOB_TIMEOUT_SECONDS` | `600` | Job `RUNNING` lebih lama dari ini dikembalikan ke `PENDING` |
-| `CORS_ORIGINS` | kosong | Origin dashboard yang boleh memanggil API dari browser, dipisah koma (mis. `http://localhost:5173`). Kosong berarti CORS mati. Wildcard `*` dan origin salah bentuk membuat aplikasi gagal start |
+| `MAX_BATCH_SIZE` | `100` | Maksimum item per permintaan |
+| `AHEAD_TOLERANCE_SECONDS` | `300` | Toleransi waktu ukur yang lebih maju dari jam server |
+| `TOKEN_TTL_HOURS` | `12` | Masa berlaku token login |
+| `MODEL_PATH` | `ml/models/current.joblib` | Berkas model Decision Tree |
+| `WORKER_POLL_SECONDS` | `10` | Seberapa sering worker mengecek antrean |
+| `JOB_TIMEOUT_SECONDS` | `600` | Job yang tersangkut lebih lama dari ini dikembalikan ke antrean |
+| `CORS_ORIGINS` | kosong | Origin dashboard yang boleh memanggil API, dipisah koma. Kosong berarti CORS mati |
+| `REPORT_TIMEZONE` | `Asia/Jakarta` | Zona waktu di laporan CSV |
 
-Jangan memasukkan rahasia ke Git. Nilai pada `.env.example` hanya untuk pengembangan lokal.
+Jangan memasukkan rahasia ke Git.
 
-## Struktur folder
+## Aturan data
 
-```
-backend/        API, worker, database, ML (Python); semua perintah Python dijalankan dari sini
-  app/            API, service, model, keamanan
-    api/            router tipis
-    services/       logika bisnis dan batas transaksi
-    schemas/        model request/response
-    ml/             fitur dan pemuat model untuk inferensi
-  ml/             skrip pelatihan dan evaluasi offline
-  migrations/     revisi Alembic
-  tests/          tes otomatis, PostgreSQL asli
-  tools/          seed, simulator, demo, export_openapi, create_admin, loadtest, readbench, device_client
-deploy/         contoh systemd, nginx, dan skrip cadangan untuk server
-frontend/       dashboard web (Vite, React, TypeScript); bicara ke backend hanya lewat API
-docs/           PRD, arsitektur, API, keputusan, spesifikasi ML, kalkulator es, openapi.json
-```
-
-Aturan lapisan dan arah dependensi: [AGENTS.md](AGENTS.md) bagian 3.
-
-## Menjalankan dashboard
-
-Butuh Node.js 20 atau lebih baru dan backend yang sedang berjalan di `localhost:8000` (lihat langkah di atas).
-
-```bash
-cd frontend
-cp .env.example .env     # opsional; bawaan meneruskan /api ke localhost:8000
-npm install
-npm run dev              # http://localhost:5173
-npm test                 # tes unit dan komponen
-npm run build            # pemeriksaan tipe dan build produksi
-```
-
-Bila `docs/openapi.json` berubah, bangkitkan ulang tipe dengan `npm run gen:api`. Halaman: dashboard, pengiriman, riwayat dan grafik, peta, log anomali, kalkulator es, dan administrasi (khusus Administrator). Rincian di [frontend/README.md](frontend/README.md).
+- `measured_at` (waktu sensor) dan `received_at` (waktu server) selalu terpisah.
+- Pengukuran unik menurut `(device_id, event_id)`, jadi kirim ulang tidak membuat data ganda.
+- Server baru membalas sukses setelah data benar-benar tersimpan. Kalau gagal, balasannya 503 dan perangkat mengirim ulang seluruh batch.
+- Riwayat dan pemrosesan selalu berurutan menurut `measured_at`. Data terlambat memicu analisis ulang dari titik paling awalnya.
 
 ## Dokumentasi
 
 | Berkas | Isi |
 |---|---|
-| [AGENTS.md](AGENTS.md) | Aturan kerja untuk agent dan kontributor: batasan, pola, folder, tes, gaya |
-| [docs/PRD.md](docs/PRD.md) | Masalah, tujuan, pengguna, cakupan, ukuran keberhasilan |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Struktur kode, alur ingest dan worker, constraint database |
-| [docs/LOAD_TEST.md](docs/LOAD_TEST.md) | Hasil uji beban penerimaan data beserta spesifikasi dan batasannya |
-| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Deploy ke server Linux: layanan, TLS, rahasia, cadangan |
-| [docs/API.md](docs/API.md) | Kontrak endpoint dan perilaku acknowledgment |
-| [docs/DEVICE_CONTRACT.md](docs/DEVICE_CONTRACT.md) | Kontrak untuk tim perangkat keras: cara mengirim, membaca balasan, dan mencoba ulang |
-| [docs/LEMBAR_KEPUTUSAN.md](docs/LEMBAR_KEPUTUSAN.md) | Ringkasan satu halaman untuk rapat tim: keputusan yang perlu dikonfirmasi dan pertanyaan untuk tim lain |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | Keputusan yang sudah ditetapkan dan yang masih terbuka |
-| [docs/ML_SPEC.md](docs/ML_SPEC.md) | Spesifikasi deteksi anomali, label, fitur, evaluasi |
-| [docs/ICE_CALCULATOR.md](docs/ICE_CALCULATOR.md) | Rumus, parameter, dan kasus uji kalkulator es |
-| [TASKS.md](TASKS.md) | Backlog bertahap dengan kriteria selesai |
+| [docs/PRD.md](docs/PRD.md) | Masalah, tujuan, pengguna, cakupan |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Struktur kode dan alur data |
+| [docs/API.md](docs/API.md) | Kontrak endpoint |
+| [docs/DEVICE_CONTRACT.md](docs/DEVICE_CONTRACT.md) | Panduan untuk tim perangkat keras |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Deploy ke server Linux |
+| [docs/LOAD_TEST.md](docs/LOAD_TEST.md) | Hasil uji beban dan batasannya |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Keputusan yang sudah dan belum ditetapkan |
+| [docs/LEMBAR_KEPUTUSAN.md](docs/LEMBAR_KEPUTUSAN.md) | Ringkasan untuk rapat tim |
+| [docs/ML_SPEC.md](docs/ML_SPEC.md) | Spesifikasi deteksi anomali |
+| [docs/ICE_CALCULATOR.md](docs/ICE_CALCULATOR.md) | Rumus dan kasus uji kalkulator es |
+| [AGENTS.md](AGENTS.md) | Aturan kerja untuk kontributor dan agent AI |
 
-## Bekerja dengan agent di VS Code
+## Kalau ada masalah
 
-1. Buka folder repository di VS Code. Agent membaca `AGENTS.md` (Claude Code lewat `CLAUDE.md`, Copilot lewat `.github/copilot-instructions.md`; keduanya hanya menunjuk ke `AGENTS.md`).
-2. Beri satu tugas per sesi, rujuk kodenya. Contoh: "Kerjakan T-10 dan T-11 di TASKS.md."
-3. Minta agent menjalankan `pytest` dan melaporkan jumlah lulus dan gagal apa adanya.
-4. Tinjau diff sebelum menyimpan. Agent tidak melakukan `commit` kecuali diminta.
-5. Bila agent menemukan keputusan yang belum final (lihat `docs/DECISIONS.md`), ia harus bertanya, bukan memilih sendiri.
-
-## Aturan data singkat
-
-- `measured_at` (waktu sensor) dan `received_at` (waktu server) selalu terpisah.
-- Pengukuran unik menurut `(device_id, event_id)`; kirim ulang tidak membuat data ganda.
-- Acknowledgment hanya setelah transaksi berhasil. Gagal berarti 503 dan seluruh batch dikirim ulang.
-- Histori dan pemrosesan berurutan menurut `measured_at`.
-- Data terlambat menarik `from_measured_at` pada job analisis ke titik paling awal sehingga hasil terdampak dihitung ulang.
-
-## Pemecahan masalah
-
-| Gejala | Penyebab umum | Tindakan |
+| Gejala | Penyebab umum | Solusi |
 |---|---|---|
-| `connection refused` ke PostgreSQL | Container belum jalan | `docker compose up -d`, lalu `docker compose ps` |
-| `ModuleNotFoundError: app` saat `alembic` | Dijalankan dari luar akar repository | Jalankan dari folder `backend/` (berisi `alembic.ini`) |
-| 401 pada simulator | Kredensial salah atau perangkat belum di-seed | Seed ulang dengan `--device` baru; kredensial lama tidak dapat ditampilkan lagi |
-| `Perangkat IOT-001 sudah ada` saat seed | Seed sudah pernah dijalankan | Pakai `--device` dan `--shipment` lain |
-| Tes gagal karena database tidak ada | Volume Postgres dibuat sebelum skrip init berjalan | Buat manual: `docker compose exec db psql -U coldchain -c "CREATE DATABASE coldchain_test"` |
+| `connection refused` ke PostgreSQL | Container belum jalan | `docker compose up -d` |
+| `ModuleNotFoundError: app` saat `alembic` | Dijalankan bukan dari `backend/` | Pindah ke folder `backend/` |
+| 401 dari simulator | Kredensial salah | Seed ulang dengan `--device` baru; kredensial lama tidak bisa ditampilkan lagi |
+| `Perangkat IOT-001 sudah ada` | Seed sudah pernah jalan | Pakai `--device` dan `--shipment` lain |
+| Tes gagal karena database tidak ada | Volume Postgres dibuat sebelum skrip init jalan | `docker compose exec db psql -U coldchain -c "CREATE DATABASE coldchain_test"` |
 
-## Keterbatasan yang diketahui
-
-- Model deteksi dilatih dari data sintetis dan hanya membuktikan pipeline berjalan. Label nyata belum ada (metode: aturan suhu dari Teknik Logistik, A-26; angka batasnya menunggu D-14), jadi tidak ada angka kinerja yang dilaporkan dan hasilnya tidak boleh dianggap akurat.
-- Protokol perangkat HTTPS REST (A-19) dan koordinat GPS opsional (A-25) belum dikonfirmasi tim perangkat keras; frekuensi baca sensor dan kapasitas buffer (D-21) belum ada.
-- Parameter kalkulator es berasal dari tim Teknik Logistik dan sebagian masih asumsi (D-16).
-- Token login tidak punya *logout* di sisi server dan tidak bisa di-*refresh*; setelah kedaluwarsa pengguna login ulang.
-- Uji beban baru dijalankan di satu laptop (klien dan server serumah), belum di server tujuan; belum ada uji dengan perangkat nyata. Panduan deployment belum dicoba di server Linux sungguhan.
-- Dashboard belum punya tes end-to-end otomatis.
-- Endpoint traceability masih mengembalikan seluruh pengukuran sekaligus (15 MB untuk 40.000 baris); lihat `docs/LOAD_TEST.md`.
-- Beberapa keputusan masih terbuka di `docs/DECISIONS.md`, antara lain D-14 (angka batas suhu per komoditas), D-16 dan D-17 (kalkulator), dan D-21. Keputusan A-17 sampai A-26 dipilih satu orang dan menunggu konfirmasi tim (`docs/LEMBAR_KEPUTUSAN.md`).
-
-## Lisensi dan kepemilikan
+## Lisensi
 
 Proyek akademik, Computing Project Kelompok 4, Telkom University Surabaya. Lisensi belum ditetapkan.
