@@ -225,8 +225,11 @@ Respons: `id`, `username`, `full_name`, `role`, `is_active`, `created_at`. Hash 
 
 | Metode | Jalur | Fungsi |
 |---|---|---|
-| GET | `/devices` | Daftar perangkat: `device_id`, `description`, `is_active`, `registered_at` |
+| GET | `/devices` | Daftar perangkat: `device_id`, `description`, `is_active`, `registered_at`, `active_shipment_id` (pengiriman aktif yang memakainya, atau null) |
 | POST | `/devices` | Registrasi: `device_id` (huruf/angka/`._-`), `description` opsional. 201 |
+| PUT | `/devices/{id}` | Aktifkan atau nonaktifkan: `{"is_active": bool}`. Perangkat nonaktif ditolak saat mengirim data. 404 bila tidak ada. Audit: `device_activated`, `device_deactivated` |
+
+`GET /audit-logs?limit=50` (maksimum 200, hanya `ADMINISTRATOR`) mengembalikan aktivitas terbaru lebih dulu: `created_at`, `actor_type`, `actor_name`, `action`, `entity`, `entity_id`. Hanya baca. `GET /shipments/{id}/syncs` mengembalikan riwayat kiriman data (`received_at`, `device_id`, jumlah total, diterima, duplikat, ditolak) dari perangkat yang terpasang pada pengiriman itu selama masa pemasangannya.
 
 Respons 201 memuat `credential` (acak, `secrets.token_urlsafe(32)`) **satu kali saja**. Server hanya menyimpan hash SHA-256; daftar dan detail tidak pernah memuat kredensial, jadi bila hilang perangkat harus diregistrasi ulang. 409 bila `device_id` sudah ada. Audit: `device_registered`.
 
@@ -268,6 +271,8 @@ Spesifikasi mesin-terbaca ada di `docs/openapi.json` (dibuat dari folder `backen
 | PUT | `/users/{id}` | ADMINISTRATOR | 2b |
 | GET | `/devices` | ADMINISTRATOR | 2c |
 | POST | `/devices` | ADMINISTRATOR | 2c |
+| PUT | `/devices/{id}` | ADMINISTRATOR | 2c |
+| GET | `/audit-logs` | ADMINISTRATOR | 2c |
 | GET | `/shipments` | semua peran login | 2d |
 | POST | `/shipments` | ADMINISTRATOR, OPERATOR | 2d |
 | PUT | `/shipments/{id}` | ADMINISTRATOR, OPERATOR | 2d |
@@ -275,6 +280,7 @@ Spesifikasi mesin-terbaca ada di `docs/openapi.json` (dibuat dari folder `backen
 | POST | `/shipments/{id}/devices` | ADMINISTRATOR, OPERATOR | 2d |
 | GET | `/shipments/{id}/measurements` | semua peran login | 2f |
 | GET | `/shipments/{id}/anomalies` | semua peran login | 2f |
+| GET | `/shipments/{id}/syncs` | semua peran login | 2f |
 | GET | `/shipments/{id}/traceability` | semua peran login | 2f |
 | GET | `/shipments/{id}/report` | semua peran login | 2f |
 | GET | `/dashboard/summary` | semua peran login | 2f |

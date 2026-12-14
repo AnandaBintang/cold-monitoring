@@ -14,6 +14,12 @@ class DeviceOut(BaseModel):
     description: str | None
     is_active: bool
     registered_at: UtcDatetime
+    # Pengiriman aktif yang sedang memakai perangkat ini (null bila tidak dipakai). Hanya diisi di daftar.
+    active_shipment_id: str | None = None
+
+
+class DeviceUpdate(BaseModel):
+    is_active: bool
 
 
 class DeviceCreated(DeviceOut):

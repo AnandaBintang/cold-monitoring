@@ -8,10 +8,11 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user, require_role
 from app.db import SessionLocal, get_session
 from app.models import Shipment, User
+from app.schemas.audit import SyncLogOut
 from app.schemas.history import MeasurementPage, Traceability
 from app.schemas.shipments import (
     AttachDevice, AttachmentOut, ShipmentCreate, ShipmentOut, ShipmentUpdate)
-from app.services import history, reports, shipments
+from app.services import audit_view, history, reports, shipments
 
 router = APIRouter(prefix="/shipments")
 Writer = Annotated[User, Depends(require_role("ADMINISTRATOR", "OPERATOR"))]
@@ -126,6 +127,19 @@ def list_anomalies(
     except (shipments.ShipmentNotFound, history.InvalidCursor) as e:
         raise _detail_errors(e)
     return {"items": items, "next_cursor": nxt}
+
+
+@router.get("/{shipment_id}/syncs", response_model=list[SyncLogOut])
+def list_syncs(shipment_id: str, user: Reader, session: Db,
+               limit: Annotated[int, Query(ge=1, le=200)] = 50):
+    """Riwayat kiriman data dari perangkat yang terpasang pada pengiriman ini (terbaru dulu)."""
+    try:
+        history.require_shipment(session, shipment_id)
+    except shipments.ShipmentNotFound as e:
+        raise _detail_errors(e)
+    return [{"received_at": s.received_at, "device_id": s.device_id, "items_total": s.items_total,
+             "items_accepted": s.items_accepted, "items_duplicate": s.items_duplicate,
+             "items_rejected": s.items_rejected} for s in audit_view.shipment_syncs(session, shipment_id, limit)]
 
 
 @router.get("/{shipment_id}/traceability", response_model=Traceability)

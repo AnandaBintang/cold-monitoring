@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import config
-from app.api import auth, dashboard, devices, ice_calculations, measurements, shipments, users
+from app.api import audit, auth, dashboard, devices, ice_calculations, measurements, shipments, users
 
 
 def create_app(cors_origins: list[str] | None = None) -> FastAPI:
@@ -19,7 +19,7 @@ def create_app(cors_origins: list[str] | None = None) -> FastAPI:
     routers = (
         (measurements, "Measurements (device)"), (auth, "Auth"), (users, "Users"),
         (devices, "Devices"), (shipments, "Shipments"), (dashboard, "Dashboard"),
-        (ice_calculations, "Ice calculator"))
+        (ice_calculations, "Ice calculator"), (audit, "Audit"))
     for module, tag in routers:
         app.include_router(module.router, prefix="/api/v1", tags=[tag])
     return app
