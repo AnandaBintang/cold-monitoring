@@ -66,7 +66,26 @@ const api = {
 export const useTour = () => ({ start: api.start, end: api.end });
 
 export function TourHost({ openDrawer, closeDrawer }: { openDrawer: () => void; closeDrawer: () => void }) {
-  const cur = useActive();
+  const live = useActive();
+  // Saat panduan ditutup, isi terakhir ditahan (sinkron, tanpa terlepas dulu) supaya bisa memudar keluar.
+  const held = useRef<typeof live>(null);
+  const [, bump] = useState(0);
+  if (live) held.current = live;
+  useEffect(() => {
+    if (live || !held.current) return;
+    const t = setTimeout(() => { held.current = null; bump((n) => n + 1); }, 340);
+    return () => clearTimeout(t);
+  }, [live]);
+  const cur = live ?? held.current;
+  // `on` = fade masuk/keluar; `glide` = sorotan dan kartu meluncur antarlangkah (tidak pada kemunculan pertama).
+  const [on, setOn] = useState(false);
+  const [glide, setGlide] = useState(false);
+  useEffect(() => {
+    if (!live) { setOn(false); setGlide(false); return; }
+    const r = requestAnimationFrame(() => requestAnimationFrame(() => setOn(true)));
+    const g = setTimeout(() => setGlide(true), 500);
+    return () => { cancelAnimationFrame(r); clearTimeout(g); };
+  }, [!!live]);   // eslint-disable-line react-hooks/exhaustive-deps
   const { hasRole } = useAuth();
   const navigate = useNavigate();
   const admin = hasRole("ADMINISTRATOR");
@@ -82,6 +101,7 @@ export function TourHost({ openDrawer, closeDrawer }: { openDrawer: () => void; 
   const [cw, setCw] = useState({ w: 360, h: 220 });
   const card = useRef<HTMLDivElement>(null);
   const token = useRef(0);
+  const dir = useRef(1);                          // arah langkah terakhir: 1 maju, -1 mundur (menentukan arah geser isi)
 
   const place = useCallback(() => {
     if (!step?.target) { setRect(null); return; }
@@ -113,13 +133,13 @@ export function TourHost({ openDrawer, closeDrawer }: { openDrawer: () => void; 
 
   useLayoutEffect(() => { if (card.current) setCw({ w: card.current.offsetWidth, h: card.current.offsetHeight }); }, [step, rect]);
   useEffect(() => {
-    if (!cur) return;
+    if (!live) return;
     const f = () => place();
     addEventListener("resize", f); addEventListener("scroll", f, { passive: true, capture: true });
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") api.end(); };
     addEventListener("keydown", key);
     return () => { removeEventListener("resize", f); removeEventListener("scroll", f, true); removeEventListener("keydown", key); };
-  }, [cur, place]);
+  }, [live, place]);
 
   if (!cur || !step) return null;
   const last = cur.i === steps.length - 1;
@@ -141,17 +161,18 @@ export function TourHost({ openDrawer, closeDrawer }: { openDrawer: () => void; 
     const before = active;
     if (step?.onNext) await step.onNext(ctxRef.current);
     if (active !== before) return;                // langkah itu sendiri berpindah panduan (swap)
+    dir.current = 1;
     if (cur.i < steps.length - 1) set({ name: cur.name, i: cur.i + 1 }); else api.end();
   }
 
   return (
-    <div className="tour on" role="presentation">
+    <div className={`tour${on ? " on" : ""}${glide ? " glide" : ""}`} role="presentation">
       <div className="block" />
       <div className={`hole ${rect ? "" : "blank"}`} style={rect
         ? { transform: `translate(${rect.left - p}px,${rect.top - p}px)`, width: rect.width + p * 2, height: rect.height + p * 2 }
         : { transform: `translate(${W / 2}px,${H / 2}px)`, width: 0, height: 0 }} />
       <div className="tcard" ref={card} role="dialog" aria-modal="true" aria-labelledby="tc-h" style={{ transform: `translate(${pos.left}px,${pos.top}px)` }}>
-        <div className="tc-body">
+        <div className={`tc-body ${dir.current < 0 ? "back" : "fwd"}`} key={`${cur.name}-${cur.i}`}>
           <div className="n">Langkah {cur.i + 1} dari {steps.length}</div>
           <h3 id="tc-h">{step.title}</h3>
           {step.text && <p>{step.text}</p>}
@@ -159,7 +180,7 @@ export function TourHost({ openDrawer, closeDrawer }: { openDrawer: () => void; 
           <div className="row">
             <div className="prog"><i style={{ width: `${((cur.i + 1) / steps.length) * 100}%` }} /></div>
             <div style={{ display: "flex", gap: 8 }}>
-              {cur.i > 0 && !step.onNext && !steps[cur.i - 1].onNext && <button className="btn sm" onClick={() => set({ name: cur.name, i: cur.i - 1 })}>Kembali</button>}
+              {cur.i > 0 && !step.onNext && !steps[cur.i - 1].onNext && <button className="btn sm" onClick={() => { dir.current = -1; set({ name: cur.name, i: cur.i - 1 }); }}>Kembali</button>}
               <button className="btn sm solid" autoFocus onClick={() => void next()}>{step.next ?? (last ? "Selesai" : "Lanjut")}</button>
             </div>
           </div>
